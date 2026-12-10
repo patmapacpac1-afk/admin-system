@@ -16,13 +16,18 @@ const fq=n=>Number.isInteger(+n)?String(+n):(+n).toFixed(2).replace(/0+$/,'').re
 
 /* ---------------- data ---------------- */
 let INV=null;
+/* AUTOMATIC ITEM NUMBERS: the number is always the position in the list (1, 2, 3 ...).
+   After adding, deleting or importing, every office is renumbered so there are never gaps or duplicates. */
+function renumber(k){INV[k].forEach((r,i)=>r.no=i+1)}
+function sortByNo(k){const A=INV[k],ix=new Map(A.map((r,i)=>[r,i])),v=r=>qn(r.no)>0?qn(r.no):1e9;A.sort((a,b)=>v(a)-v(b)||ix.get(a)-ix.get(b))}
+function fixAll(){OFFS.forEach(x=>{sortByNo(x[0]);renumber(x[0])})}
 function load(){
  let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  if(!o||typeof o!=='object'||Array.isArray(o)){
   o={};OFFS.forEach(x=>o[x[0]]=[]);
   if(typeof INV_SEED!=='undefined')for(const k in INV_SEED)o[k]=INV_SEED[k].map(a=>({id:uid(),no:a[0],unit:a[1],desc:a[2],qty:a[3],remarks:''}));
-  INV=o;save();return}
- OFFS.forEach(x=>{if(!Array.isArray(o[x[0]]))o[x[0]]=[]});INV=o}
+  INV=o;fixAll();save();return}
+ OFFS.forEach(x=>{if(!Array.isArray(o[x[0]]))o[x[0]]=[]});INV=o;fixAll();save()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(INV));return true}catch(e){toast('Browser storage is full - NOT saved. Use 💾 Backup now.','#dc2626');return false}}
 
 /* ---------------- state ---------------- */
@@ -35,16 +40,20 @@ function filtered(){
  const A=items().filter(r=>(!fu||r.unit===fu)&&(fk==='all'||(fk==='out'?qn(r.qty)<=0:qn(r.qty)>0))&&(!t||[r.no,r.desc,r.unit,r.remarks].some(v=>String(v==null?'':v).toLowerCase().includes(t))));
  const k=SORT.k,d=SORT.d;
  return A.sort((a,b)=>d*(k==='no'?(qn(a.no)-qn(b.no)):k==='qty'?(qn(a.qty)-qn(b.qty)):String(a[k]||'').localeCompare(String(b[k]||''),undefined,{numeric:true}))||qn(a.no)-qn(b.no))}
-const nextNo=()=>items().reduce((m,r)=>Math.max(m,qn(r.no)),0)+1;
+/* Item numbers that are skipped (e.g. list goes 26, 28) - these are NOT counted as items because they are not in the list */
+function gaps(key){const A=INV[key],ns=new Set(A.map(r=>qn(r.no)).filter(n=>n>0&&Number.isInteger(n))),mx=ns.size?Math.max(...ns):0,g=[];for(let i=1;i<=mx;i++)if(!ns.has(i))g.push(i);return{g,mx}}
+const gtxt=g=>g.slice(0,12).join(', ')+(g.length>12?' +'+(g.length-12)+' more':'');
+let FILL=false;
+const nextNo=()=>items().length+1;
 
 /* ---------------- screen ---------------- */
 function render(){
  L=filtered();dashboard();
  $('#offs').innerHTML=OFFS.map(o=>{const a=INV[o[0]],out=a.filter(r=>qn(r.qty)<=0).length;
-  return `<button class="off o-${o[0]} ${o[0]===cur?'on':''}" data-o="${o[0]}"><i>${o[2]}</i><b>${o[1]}</b><span>${a.length.toLocaleString()} item${a.length==1?'':'s'}${out?' · '+out+' out of stock':''}</span></button>`}).join('');
+  return `<button class="off o-${o[0]} ${o[0]===cur?'on':''}" data-o="${o[0]}"><i>${o[2]}</i><b>${o[1]}</b><span>${a.length.toLocaleString()} item${a.length==1?'':'s'}${out?' · '+out+' out of stock':''}${gaps(o[0]).g.length?' · '+gaps(o[0]).g.length+' No. missing':''}</span></button>`}).join('');
  const o=off(),A=items(),out=A.filter(r=>qn(r.qty)<=0).length;
  $('#oname').textContent=o[2]+' '+o[1]+' Inventory';
- $('#osub').textContent=`${A.length.toLocaleString()} item(s) · ${new Set(A.map(r=>r.unit).filter(Boolean)).size} kind(s) of unit${out?' · '+out+' out of stock':''}${isF()?' · showing '+L.length.toLocaleString()+' filtered':''} · Click a row to edit`;
+ $('#osub').textContent=`${A.length.toLocaleString()} item(s) in the list${gaps(cur).mx>A.length?' (highest Item No. is '+gaps(cur).mx+')':''} · ${new Set(A.map(r=>r.unit).filter(Boolean)).size} kind(s) of unit${out?' · '+out+' out of stock':''}${isF()?' · showing '+L.length.toLocaleString()+' filtered':''} · Click a row to edit`;
  const us=[...new Set(A.map(r=>r.unit).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
  $('#fu').innerHTML='<option value="">Unit: All</option>'+us.map(u=>`<option ${u===fu?'selected':''} value="${esc(u)}">${esc(u)}</option>`).join('');
  document.querySelectorAll('.it th[data-s]').forEach(th=>th.querySelector('span').textContent=SORT.k===th.dataset.s?(SORT.d>0?' ▲':' ▼'):'');
@@ -64,25 +73,26 @@ function render(){
 /* ---------------- dashboard of the four offices ---------------- */
 const OCOL={admin:'#7f63e6',waterworks:'#3d94fb',slaughterhouse:'#f2544f',cemetery:'#98a2b8'};
 function dashboard(){
- const C=OFFS.map(o=>({k:o[0],n:o[1],i:o[2],c:INV[o[0]].length,out:INV[o[0]].filter(r=>qn(r.qty)<=0).length}));
+ const C=OFFS.map(o=>({k:o[0],n:o[1],i:o[2],c:INV[o[0]].length,out:INV[o[0]].filter(r=>qn(r.qty)<=0).length,...(()=>{const q=gaps(o[0]);return{g:q.g,mx:q.mx}})()}));
  const T=C.reduce((a,x)=>a+x.c,0),OUT=C.reduce((a,x)=>a+x.out,0),mx=Math.max(1,...C.map(x=>x.c));
  const R=70,Cc=2*Math.PI*R,gap=C.filter(x=>x.c>0).length>1?4:0;let off=0,seg='';
  C.forEach(x=>{if(!x.c)return;const len=x.c/T*Cc;seg+=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="${OCOL[x.k]}" stroke-width="22" stroke-dasharray="${Math.max(len-gap,.1)} ${Cc}" stroke-dashoffset="${-off}" transform="rotate(-90 100 100)"><title>${esc(x.n)}: ${x.c}</title></circle>`;off+=len});
  $('#dash').innerHTML=`<div class="ph2"><div><h3>Inventory Dashboard</h3><small>Total items of every office · click an office to open its list</small></div></div>
  <div class="idash">
   <div class="idn"><svg class="donut" viewBox="0 0 200 200"><circle cx="100" cy="100" r="${R}" fill="none" style="stroke:var(--bg)" stroke-width="22"/>${seg}<text class="big" x="100" y="106" text-anchor="middle">${T.toLocaleString()}</text><text class="sm2" x="100" y="126" text-anchor="middle">Total Items</text></svg></div>
-  <div class="idb">${C.map(x=>`<div class="br click" data-o="${x.k}"><div class="t"><span>${x.i} ${esc(x.n)}</span><b>${x.c.toLocaleString()} item${x.c==1?'':'s'}${x.out?' · <span style="color:#dc2626">'+x.out+' out of stock</span>':''}</b></div><div class="tr"><i style="width:${x.c/mx*100}%;background:${OCOL[x.k]}"></i></div></div>`).join('')}</div>
-  <div class="ids"><div><small>Total Items (all offices)</small><b>${T.toLocaleString()}</b></div><div><small>Offices with items</small><b>${C.filter(x=>x.c).length} of ${C.length}</b></div><div><small>Out of stock (0)</small><b style="color:${OUT?'#dc2626':'inherit'}">${OUT}</b></div></div>
+  <div class="idb">${C.map(x=>`<div class="br click" data-o="${x.k}"><div class="t"><span>${x.i} ${esc(x.n)}</span><b>${x.c.toLocaleString()} item${x.c==1?'':'s'}${x.out?' · <span style="color:#dc2626">'+x.out+' out of stock</span>':''}</b></div><div class="tr"><i style="width:${x.c/mx*100}%;background:${OCOL[x.k]}"></i></div></div>${x.g.length?`<div class="gp">⚠ Item No. <b>${gtxt(x.g)}</b> ${x.g.length==1?'is':'are'} not in the list (highest No. is ${x.mx}). <button class="sm p" data-fill="${x.k}">＋ Add No. ${x.g[0]}</button></div>`:''}`).join('')}</div>
+  <div class="ids"><div><small>Total Items (all offices)</small><b>${T.toLocaleString()}</b></div><div><small>Offices with items</small><b>${C.filter(x=>x.c).length} of ${C.length}</b></div><div><small>Skipped Item Nos.</small><b style="color:${C.some(x=>x.g.length)?'#d97706':'inherit'}">${C.reduce((a,x)=>a+x.g.length,0)}</b></div><div><small>Out of stock (0)</small><b style="color:${OUT?'#dc2626':'inherit'}">${OUT}</b></div></div>
  </div>`}
 
 /* ---------------- add / edit / delete ---------------- */
 const openM=h=>{$('#mb').innerHTML=h;$('#m').classList.add('on')},closeM=()=>$('#m').classList.remove('on');
-function form(id){
- const r=id?items().find(x=>x.id===id):{no:nextNo(),unit:'pcs',desc:'',qty:1,remarks:''};if(!r)return;
+function form(id,pre,fill){
+ FILL=!!fill;
+ const r=id?items().find(x=>x.id===id):{no:pre!=null?pre:nextNo(),unit:'pcs',desc:'',qty:1,remarks:''};if(!r)return;
  const units=[...new Set(UNITS.concat(OFFS.flatMap(o=>INV[o[0]].map(x=>x.unit)).filter(Boolean)))];
  openM(`<h2>${id?'Edit Item':'Add Item'} <small style="font-size:14px;color:var(--mu)">· ${esc(off()[1])}</small></h2><p style="color:var(--mu);margin:4px 0 0">Description is required.</p>
  <div class="f">
-  <div><label>Item No.</label><input id="f_no" value="${esc(r.no)}"></div>
+  <div><label>Item No. (automatic)</label><input id="f_no" value="${esc(r.no)}" readonly style="opacity:.7;cursor:not-allowed" title="The Item No. is counted automatically"></div>
   <div><label>Unit</label><input id="f_unit" list="dl_u" value="${esc(r.unit)}" placeholder="pcs, set, Unit, gal..."><datalist id="dl_u">${units.map(u=>`<option value="${esc(u)}">`).join('')}</datalist></div>
   <div style="grid-column:1/-1"><label>Description</label><textarea id="f_desc" rows="2" style="width:100%;resize:vertical">${esc(r.desc)}</textarea></div>
   <div><label>Quantity</label><input id="f_qty" type="number" step="any" min="0" value="${esc(r.qty)}"></div>
@@ -93,13 +103,12 @@ function form(id){
 function saveForm(id,again){
  const g=k=>$('#f_'+k).value.trim();
  if(!g('desc'))return toast('Description is required','#dc2626');
- const no=g('no')||String(nextNo());
- if(items().some(x=>x.id!==id&&String(x.no)===no)&&!confirm('Item No. '+no+' is already used in '+off()[1]+'.\n\nUse it anyway?'))return;
- const rec={id:id||uid(),no:/^\d+$/.test(no)?+no:no,unit:g('unit'),desc:g('desc'),qty:qn(g('qty')),remarks:g('rem')};
+ const old=id?items().find(x=>x.id===id):null;
+ const rec={id:id||uid(),no:old?old.no:0,unit:g('unit'),desc:g('desc'),qty:qn(g('qty')),remarks:g('rem')};
  if(id){const i=items().findIndex(x=>x.id===id);INV[cur][i]=rec}else INV[cur].push(rec);
- save();render();toast(id?'Item updated':'Item added','#16a34a');
+ renumber(cur);save();render();toast(id?'Item updated':'Item added','#16a34a');
  if(again)form();else closeM()}
-function del(id){const r=items().find(x=>x.id===id);if(r&&confirm('Delete item '+r.no+': '+r.desc+'?\n\nThis cannot be undone.')){INV[cur]=items().filter(x=>x.id!==id);save();render();toast('Deleted','#dc2626')}}
+function del(id){const r=items().find(x=>x.id===id);if(r&&confirm('Delete item '+r.no+': '+r.desc+'?\n\nThis cannot be undone.')){INV[cur]=items().filter(x=>x.id!==id);renumber(cur);save();render();toast('Deleted. Item numbers were adjusted automatically.','#dc2626')}}
 function adj(id,n){const r=items().find(x=>x.id===id);if(!r)return;r.qty=Math.max(0,qn(r.qty)+n);save();render()}
 
 /* ---------------- CSV ---------------- */
@@ -119,10 +128,10 @@ async function doImport(file){
  try{
   const recs=fromCsv(await file.text()),A=items(),name=off()[1];
   let rep=false;
-  if(A.length)rep=confirm(`${recs.length} item(s) found in the file for ${name}.\n\nOK = REPLACE the ${A.length} item(s) now in ${name} (a backup file is saved first)\nCancel = ADD them to the list (items with the same Unit + Description are skipped)`);
-  if(rep){exportJSON(true);INV[cur]=recs;recs.forEach((r,i)=>{if(r.no==='')r.no=i+1})}
-  else{const have=new Set(A.map(r=>(r.unit+'|'+r.desc).toLowerCase())),used=new Set(A.map(r=>String(r.no)));let n=nextNo(),add=0;
-   recs.forEach(r=>{if(have.has((r.unit+'|'+r.desc).toLowerCase()))return;if(r.no===''||used.has(String(r.no)))r.no=n++;used.add(String(r.no));INV[cur].push(r);add++});
+  if(A.length)rep=confirm(`${recs.length} item(s) found in the file for ${name}.\n\nOK = REPLACE the ${A.length} item(s) now in ${name} (a backup file is saved first)\nCancel = ADD them to the list (items with the same Unit + Description are skipped)\n\nItem numbers are counted automatically.`);
+  if(rep){exportJSON(true);INV[cur]=recs;renumber(cur)}
+  else{const have=new Set(A.map(r=>(r.unit+'|'+r.desc).toLowerCase())),used=new Set(A.map(r=>String(r.no)));let add=0;
+   recs.forEach(r=>{if(have.has((r.unit+'|'+r.desc).toLowerCase()))return;INV[cur].push(r);add++});renumber(cur);
    toast(add+' item(s) added to '+name+(recs.length-add?' · '+(recs.length-add)+' skipped (already there)':''),'#16a34a');save();q='';fu='';fk='all';$('#q').value='';pg=1;return render()}
   save();q='';fu='';fk='all';$('#q').value='';pg=1;render();toast(recs.length+' item(s) imported to '+name,'#16a34a')
  }catch(e){toast('Could not read the file: '+e.message,'#dc2626')}}
@@ -143,7 +152,7 @@ function restore(file){
  const r=new FileReader();r.onload=()=>{try{
   const o=JSON.parse(r.result),d=o&&o.type==='wm-inventory-backup'?o.data:null;if(!d)throw 0;
   if(!confirm('RESTORE this backup?\n\nAll inventory now in the system (all four offices) will be REPLACED by the backup.'))return;
-  OFFS.forEach(x=>{if(!Array.isArray(d[x[0]]))d[x[0]]=[]});INV=d;save();render();toast('Backup restored','#16a34a')
+  OFFS.forEach(x=>{if(!Array.isArray(d[x[0]]))d[x[0]]=[]});INV=d;fixAll();save();render();toast('Backup restored','#16a34a')
  }catch(e){toast('That is not an Inventory backup file','#dc2626')}};r.readAsText(file)}
 
 /* ---------------- print ---------------- */
@@ -180,6 +189,7 @@ document.addEventListener('click',e=>{
  if(t.id==='mx2')return closeM();
  if(t.id==='fsave')return saveForm(t.dataset.id,false);
  if(t.id==='fsave2')return saveForm('',true);
+ const fl=t.closest('[data-fill]');if(fl){cur=fl.dataset.fill;try{localStorage.setItem(OKEY,cur)}catch(x){}q=fu='';fk='all';$('#q').value='';$('#fk').value='all';pg=1;render();return form(null,gaps(cur).g[0],true)}
  const o=t.closest('.off[data-o],.br[data-o]');if(o){cur=o.dataset.o;try{localStorage.setItem(OKEY,cur)}catch(x){}q=fu='';fk='all';$('#q').value='';$('#fk').value='all';pg=1;return render()}
  const th=t.closest('.it th[data-s]');if(th){const k=th.dataset.s;SORT=SORT.k===k?{k,d:-SORT.d}:{k,d:1};return render()}
  const a=t.closest('[data-a]');if(a){e.stopPropagation();const k=a.dataset.a,id=a.dataset.id;return k==='edit'?form(id):k==='del'?del(id):adj(id,k==='inc'?1:-1)}
