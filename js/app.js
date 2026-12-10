@@ -5,24 +5,8 @@ const ST=['Pending Installation','Already Connected','Already Disconnected'];
 const $=s=>document.querySelector(s);
 let D=null,q='',fp='',fs='',pg=1,ALL=false,cur=null;
 
-const seed=[
-['Roziel Montalban','Nangka 2','','','4712505','2026-07-27','20251201319',1,1900],
-['Marjorie Barros','','','','4712587','2026-07-28','20251201366',0,2700],
-['Irma Malabayabas','Nangka II','','','4712595','2026-07-28','20251201322',1,1900],
-['Marlon M. Milambiling','Nangka I','','Purok Orchids','4712582','2026-07-29','20251201314',0,2700],
-['Edsel Jacob','Ulong','','Ulong','','','',1,1378.13],
-['April Palapag','Sumangga','9632812883','Sitio Tibag','4712702','2026-07-29','',1,2641.65],
-['Leonia Medenilla','Bintakay','9106865058','Sitio Proper II','4712364','2026-07-30','20251201463',0,2700],
-['Jennifer V. Dayao','Dulong Bayan','9702563028','Dulong Bayan','4712959','2026-08-03','20251201504',0,2700],
-['Analiza A. Macababad','Magapua','9385564570','Purok Loob B','4713004','2026-08-03','20251201345',0,2700],
-['Victor Liyag','Candahon','','','4713041','2026-08-04','20251201282',2,1900],
-['Pilar Narvaez','Sumangga','','National Road','4004905','','',0,1600],
-['Cheery L. Lagrana','Capayang','9100394528','Sitio Embargo','4713397','2026-08-04','20251205716',0,2700],
-['William Malabana','Candahon','9190036082','Candahon Riverside A','4713459','2026-08-06','20251205624',2,1900],
-['Preciosa Larracas','Candahon','9304401673','Candahon Riverside B','4713482','2026-08-06','20251205749',0,1900],
-['Preciosa Larracas 2','Candahon','9304401673','Candahon Riverside B','4713482','2026-08-06','20251205668',0,1900],
-['Buenaventura Logdat','Sumangga','9701283736','Sumangga','4713828','2026-08-10','',3,1836.88],
-['Shiela Malimata','Candahon','9855558523','Candahon Riverside B','4713133','2026-08-10','20251205775',0,2700]];
+/* No sample names are stored in the program. Your data lives only in your browser (localStorage). */
+const seed=[];
 
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
