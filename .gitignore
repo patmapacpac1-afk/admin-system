@@ -1,0 +1,11 @@
+# Backups and exports can contain personal data. Never upload them.
+*BACKUP*.json
+*backup*.json
+water-meter-subscribers-*.json
+water-meter-subscribers-*.csv
+municipal-subscribers-*.csv
+municipal-subscribers-*.json
+*.xlsx
+*.bak
+Thumbs.db
+.DS_Store

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Municipal Subscribers</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/dashboard.css">
+<link rel="stylesheet" href="css/extras.css">
+<style>
+/* colours / icons of the six top cards for THIS page */
+body main .stats .stat:nth-child(2){background:linear-gradient(135deg,#3563d6,#3d94fb)}
+body main .stats .stat:nth-child(2)::before{content:'🏘'}
+body main .stats .stat:nth-child(3){background:linear-gradient(135deg,#16a34a,#58d68d)}
+body main .stats .stat:nth-child(3)::before{content:'✅'}
+body main .stats .stat:nth-child(4){background:linear-gradient(135deg,#ff9a3c,#ffc07a)}
+body main .stats .stat:nth-child(4)::before{content:'⏳'}
+body main .stats .stat:nth-child(5){background:linear-gradient(135deg,#f2544f,#ff8f86)}
+body main .stats .stat:nth-child(5)::before{content:'⚠️'}
+body main .stats .stat:nth-child(6){background:linear-gradient(135deg,#0f766e,#2dd4bf)}
+body main .stats .stat:nth-child(6)::before{content:'💰'}
+/* 3 cards per row so the long peso total never wraps */
+@media(min-width:1700px){body main .stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* table */
+.tw2{overflow:auto;border:1px solid var(--bd);border-radius:16px}
+.mt{min-width:1150px}
+.mt td:nth-child(1){width:52px;white-space:nowrap}
+.mt td:nth-child(2){white-space:nowrap}
+.mt td:nth-child(4),.mt td:nth-child(5),.mt td:nth-child(6),.mt td:nth-child(7),.mt td:nth-child(8),.mt td:nth-child(9){white-space:nowrap}
+.mt td:nth-child(10){min-width:160px}
+.mt td.num{text-align:right;font-variant-numeric:tabular-nums}
+.mt th.num{text-align:right}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.filters input,.filters select{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;font:inherit;background:var(--bg)}
+.filters .wide{grid-column:span 2}
+@media(max-width:700px){.filters .wide{grid-column:auto}}
+.cols2{columns:2;column-gap:34px}.cols2 .br{break-inside:avoid}
+@media(max-width:800px){.cols2{columns:1}}
+.hint{border:2px dashed var(--bd);border-radius:20px;padding:26px;text-align:center;margin-bottom:18px;background:var(--bg)}
+.hint h3{margin:0 0 6px}.hint p{margin:0 0 14px;color:var(--mu)}
+.bal{font-weight:700}.bal.z{color:var(--mu);font-weight:400}.bal.r{color:#dc2626}
+body.dark .bal.r{color:#fca5a5}
+.dash3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:18px}
+@media(max-width:1100px){.dash3{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.dash3{grid-template-columns:1fr}}
+.ptm{width:100%;border-collapse:collapse;font-size:10.5px;min-width:0}
+.ptm th,.ptm td{border:1px solid #888;padding:3px 5px;text-align:left;vertical-align:top;display:table-cell!important;white-space:normal}
+.ptm th{background:#ddd;color:#000;position:static;text-transform:none;letter-spacing:0}
+.ptm thead{display:table-header-group}.ptm tr{page-break-inside:avoid}.ptm td.num{text-align:right}
+</style>
+</head>
+<body>
+<div class="app">
+
+ <aside class="side">
+  <div class="brand"><i>🏘</i><div><b>Municipal</b><small>Water Subscribers</small></div></div>
+
+  <div class="nav-t">Menu</div>
+  <button class="nv" onclick="location.href='index.html'">← Water Meter Subscribers</button>
+  <button class="nv on" onclick="scrollTo({top:0,behavior:'smooth'})">🏘 Municipal Subscribers</button>
+  <button class="nv" onclick="location.href='inventory.html'">📦 Inventory</button>
+  <button class="nv" onclick="document.getElementById('subs').scrollIntoView({behavior:'smooth'})">👥 Subscriber List</button>
+
+  <div class="nav-t">Manage</div>
+  <button class="nv" id="bAdd">＋ Add Subscriber</button>
+
+  <div class="nav-t">Print</div>
+  <button class="nv" id="bPrint">🖨 Print Filtered List</button>
+
+  <div class="nav-t">Data</div>
+  <button class="nv" id="bImp">⬆ Import (Excel / CSV)</button>
+  <button class="nv" id="bCsv">⬇ Export CSV (Filtered)</button>
+  <button class="nv" id="bJson">⬇ Backup (JSON)</button>
+  <input type="file" id="imp" accept=".xlsx,.csv,.json" hidden>
+
+  <div class="nav-t">System</div>
+  <button class="nv" id="dk">🌙 Dark Mode</button>
+  <button class="nv del" id="bDel">🗑 Delete All Municipal Data</button>
+
+  <div class="side-foot">Office of the Administrator<br>Waterworks</div>
+ </aside>
+
+ <div class="col">
+  <header>
+   <div><h1>Municipal Subscribers</h1><p>Master list of all water subscribers · Office of the Administrator · Waterworks</p></div>
+   <div class="chip" id="today"></div>
+  </header>
+
+  <main>
+   <div id="hint"></div>
+   <div class="stats" id="stats"></div>
+
+   <section class="dash">
+    <div class="panel span2" id="brBox"></div>
+    <div class="panel" id="lnBox"></div>
+   </section>
+   <section class="dash3">
+    <div class="panel" id="tyBox"></div>
+    <div class="panel" id="meBox"></div>
+    <div class="panel" id="hiBox"></div>
+   </section>
+
+   <div class="panel" id="subs">
+    <div class="ph2"><div><h3>Subscribers</h3><small id="sub">Click a row to open the full record</small></div></div>
+    <div class="filters">
+     <input class="wide" id="q" placeholder="🔍 Search name, barangay, remarks...">
+     <select id="fb"></select><select id="ft"></select><select id="fl"></select><select id="fm"></select>
+     <select id="fq"><option value="all">Balance: All</option><option value="with">With remaining balance</option><option value="none">No balance</option></select>
+     <input type="number" id="bmin" min="0" step="0.01" placeholder="Balance from ₱"><input type="number" id="bmax" min="0" step="0.01" placeholder="Balance up to ₱">
+     <select id="so"><option value="file">Sort: List order</option><option value="name">Sort: Name A–Z</option><option value="brgy">Sort: Barangay</option><option value="bal">Sort: Balance – Highest to Lowest</option><option value="balAsc">Sort: Balance – Lowest to Highest</option></select>
+     <button class="d" id="bClr">✕ Clear Filters</button>
+    </div>
+    <div class="tw2"><table class="mt">
+     <thead><tr><th>#</th><th>Barangay</th><th>Subscriber's Name</th><th>Type</th><th>Line Status</th><th>Water Meter</th><th>Disconnection</th><th>Last Payment</th><th class="num" id="thBal" title="Click to sort: highest → lowest → lowest → highest → list order">Remaining Balance<span id="balArrow"> ↕</span></th><th>Remarks</th><th>Actions</th></tr></thead>
+     <tbody id="tb"></tbody>
+    </table></div>
+    <div class="pgn"><span id="info"></span><span class="row"><select id="ps" style="padding:6px 8px;border:1px solid var(--bd);border-radius:8px;font:inherit"><option>25</option><option selected>50</option><option>100</option></select><button class="sm" id="bPrev">◀ Prev</button><span id="pn"></span><button class="sm" id="bNext">Next ▶</button></span></div>
+   </div>
+  </main>
+ </div>
+</div>
+
+<div class="modal" id="m"><div class="box" id="mb"></div></div>
+<div id="pa"></div>
+<div id="toast"></div>
+<script src="js/card.js"></script>
+<script src="js/municipal.js"></script>
+</body>
+</html>

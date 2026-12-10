@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Water Meter Subscriber System</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/complaints.css">
+<link rel="stylesheet" href="css/dashboard.css">
+<link rel="stylesheet" href="css/extras.css">
+</head>
+<body>
+<div class="app">
+
+ <!-- ===== LEFT SIDEBAR (all buttons) ===== -->
+ <aside class="side">
+  <div class="brand"><i>💧</i><div><b>Water Meter</b><small>Subscriber System</small></div></div>
+
+  <div class="nav-t">Menu</div>
+  <button class="nv on" onclick="scrollTo({top:0,behavior:'smooth'})">📊 Dashboard</button>
+  <button class="nv" onclick="document.getElementById('subs').scrollIntoView({behavior:'smooth'})">👥 Subscribers</button>
+  <button class="nv" onclick="location.href='municipal.html'">🏘 Municipal Subscribers</button>
+  <button class="nv" onclick="location.href='inventory.html'">📦 Inventory</button>
+  <button class="nv" id="bTrk" onclick="openTracker('')">🔴 Not in Municipal <span class="cnt" id="trkN"></span></button>
+
+  <div class="nav-t">Manage</div>
+  <button class="nv" onclick="openForm()">＋ Add Information</button>
+  <button class="nv" onclick="openComplaints()">📝 Complaints</button>
+
+  <div class="nav-t">Print</div>
+  <button class="nv" onclick="printList(true)">🖨 Print All Info</button>
+  <button class="nv" onclick="printList(false)">🖨 Print Filtered</button>
+
+  <div class="nav-t">Data</div>
+  <button class="nv" onclick="exportJSON()">⬇ Backup (JSON)</button>
+  <button class="nv" onclick="fullBackup()">💾 Full Backup (All Data)</button>
+  <button class="nv" onclick="$('#rst').click()">♻ Restore Full Backup</button>
+  <input type="file" id="rst" accept=".json" hidden onchange="restoreFull(this)">
+  <button class="nv" onclick="exportExcel(true)">⬇ Excel (All)</button>
+  <button class="nv" onclick="exportExcel(false)">⬇ Excel (Filtered)</button>
+  <button class="nv" onclick="$('#imp').click()">⬆ Import (JSON / CSV)</button>
+  <input type="file" id="imp" accept=".json,.csv" hidden onchange="importFile(this)">
+
+  <div class="nav-t">System</div>
+  <button class="nv" id="dk" onclick="toggleDark()">🌙 Dark Mode</button>
+  <button class="nv del" onclick="deleteAll()">🗑 Delete All Data</button>
+
+  <div class="side-foot">Office of the Administrator<br>Waterworks</div>
+ </aside>
+
+ <!-- ===== MAIN AREA ===== -->
+ <div class="col">
+  <header>
+   <div><h1>Dashboard</h1><p>Water Meter Subscriber System · Office of the Administrator · Waterworks</p></div>
+   <div class="chip" id="today"></div>
+  </header>
+
+  <main>
+   <div id="bk"></div>
+   <div class="stats" id="stats"></div>
+
+   <section class="dash">
+    <div class="panel span2" id="ovBox"></div>
+    <div class="panel" id="anBox"></div>
+    <div class="panel" id="raBox"></div>
+    <div class="panel" id="taBox"></div>
+    <div class="panel" id="puBox"></div>
+   </section>
+
+   <div class="panel" id="subs">
+    <div class="ph2"><div><h3>Subscribers</h3><small>Click a row to open the full record</small></div></div>
+    <div class="ph"><h2 id="pt"></h2><p id="pd" style="margin:0 0 10px;font-weight:600"></p></div>
+    <div class="bar">
+     <input id="q" placeholder="🔍 Search name, address, location, receipt, meter no..." oninput="q=this.value;pg=1;render()">
+
+     <select id="fs" onchange="fs=this.value;pg=1;render()"></select>
+     <button class="d" onclick="clearF()">✕ Clear Filters</button>
+    </div>
+    <div class="tw"><table>
+     <thead><tr><th>#</th><th>Name<button class="fb" data-k="name" onclick="openCF(event,'name')">▾</button></th><th>Address<button class="fb" data-k="address" onclick="openCF(event,'address')">▾</button></th><th>Contact No.<button class="fb" data-k="contact" onclick="openCF(event,'contact')">▾</button></th><th>Location<button class="fb" data-k="location" onclick="openCF(event,'location')">▾</button></th><th>Receipt No.<button class="fb" data-k="receipt" onclick="openCF(event,'receipt')">▾</button></th><th>Date Paid<button class="fb" data-k="date" onclick="openCF(event,'date')">▾</button></th><th>Meter #<button class="fb" data-k="meter" onclick="openCF(event,'meter')">▾</button></th><th>Purpose<button class="fb" data-k="purpose" onclick="openCF(event,'purpose')">▾</button></th><th>Amount<button class="fb" data-k="amount" onclick="openCF(event,'amount')">▾</button></th><th>Days Passed</th><th>Status<button class="fb" data-k="status" onclick="openCF(event,'status')">▾</button></th><th>Actions</th></tr></thead>
+     <tbody id="tb"></tbody>
+    </table></div>
+    <div class="pgn"><span id="info"></span><span class="row"><button class="sm" onclick="go(-1)">◀ Prev</button><span id="pn"></span><button class="sm" onclick="go(1)">Next ▶</button></span></div>
+   </div>
+  </main>
+ </div>
+</div>
+
+<div class="modal" id="m"><div class="box" id="mb"></div></div>
+<div id="pa"></div>
+<div id="cf"></div>
+<div id="toast"></div>
+
+<script src="js/bridge.js"></script>
+<script src="js/app.js"></script>
+<script src="js/complaints.js"></script>
+<script src="js/dashboard.js"></script>
+</body>
+</html>
