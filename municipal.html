@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/dashboard.css">
 <link rel="stylesheet" href="css/extras.css">
+<link rel="stylesheet" href="css/auth.css">
 <style>
 /* colours / icons of the six top cards for THIS page */
 body main .stats .stat:nth-child(2){background:linear-gradient(135deg,#3563d6,#3d94fb)}
@@ -56,9 +57,10 @@ body.dark .bal.r{color:#fca5a5}
   <div class="brand"><i>🏘</i><div><b>Municipal</b><small>Water Subscribers</small></div></div>
 
   <div class="nav-t">Menu</div>
-  <button class="nv" onclick="location.href='index.html'">← Water Meter Subscribers</button>
+  <button class="nv" data-roles="admin" onclick="location.href='index.html'">← Water Meter Subscribers</button>
   <button class="nv on" onclick="scrollTo({top:0,behavior:'smooth'})">🏘 Municipal Subscribers</button>
-  <button class="nv" onclick="location.href='inventory.html'">📦 Inventory</button>
+  <button class="nv" data-roles="admin" onclick="location.href='inventory.html'">📦 Inventory</button>
+  <button class="nv" data-roles="admin" onclick="location.href='accounts.html'">🔐 Accounts</button>
   <button class="nv" onclick="document.getElementById('subs').scrollIntoView({behavior:'smooth'})">👥 Subscriber List</button>
 
   <div class="nav-t">Manage</div>
@@ -67,15 +69,15 @@ body.dark .bal.r{color:#fca5a5}
   <div class="nav-t">Print</div>
   <button class="nv" id="bPrint">🖨 Print Filtered List</button>
 
-  <div class="nav-t">Data</div>
-  <button class="nv" id="bImp">⬆ Import (Excel / CSV)</button>
-  <button class="nv" id="bCsv">⬇ Export CSV (Filtered)</button>
-  <button class="nv" id="bJson">⬇ Backup (JSON)</button>
+  <div class="nav-t" data-roles="admin">Data</div>
+  <button class="nv" data-roles="admin" id="bImp">⬆ Import (Excel / CSV)</button>
+  <button class="nv" data-roles="admin" id="bCsv">⬇ Export CSV (Filtered)</button>
+  <button class="nv" data-roles="admin" id="bJson">⬇ Backup (JSON)</button>
   <input type="file" id="imp" accept=".xlsx,.csv,.json" hidden>
 
   <div class="nav-t">System</div>
   <button class="nv" id="dk">🌙 Dark Mode</button>
-  <button class="nv del" id="bDel">🗑 Delete All Municipal Data</button>
+  <button class="nv del" data-roles="admin" id="bDel">🗑 Delete All Municipal Data</button>
 
   <div class="side-foot">Office of the Administrator<br>Waterworks</div>
  </aside>
@@ -125,6 +127,7 @@ body.dark .bal.r{color:#fca5a5}
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-sync.js"></script>
+<script src="js/auth.js"></script>
 <script src="js/card.js"></script>
 <script src="js/municipal.js"></script>
 </body>

@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="css/dashboard.css">
 <link rel="stylesheet" href="css/extras.css">
 <link rel="stylesheet" href="css/inventory.css">
+<link rel="stylesheet" href="css/auth.css">
 </head>
 <body>
 <div class="app">
@@ -19,6 +20,7 @@
   <button class="nv" onclick="location.href='index.html'">💧 Water Meter Subscribers</button>
   <button class="nv" onclick="location.href='municipal.html'">🏘 Municipal Subscribers</button>
   <button class="nv on" onclick="scrollTo({top:0,behavior:'smooth'})">📦 Inventory</button>
+  <button class="nv" onclick="location.href='accounts.html'">🔐 Accounts</button>
 
   <div class="nav-t">Manage</div>
   <button class="nv" id="bAdd">＋ Add Item</button>
@@ -78,6 +80,7 @@
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-sync.js"></script>
+<script src="js/auth.js"></script>
 <script src="js/logo.js"></script>
 <script src="js/inventory-seed.js"></script>
 <script src="js/inventory.js"></script>

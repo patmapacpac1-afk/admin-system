@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Accounts</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/dashboard.css">
+<link rel="stylesheet" href="css/extras.css">
+<link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+<div class="app">
+
+ <aside class="side">
+  <div class="brand"><i>🔐</i><div><b>Accounts</b><small>Users &amp; Access</small></div></div>
+
+  <div class="nav-t">Menu</div>
+  <button class="nv" onclick="location.href='index.html'">💧 Water Meter Subscribers</button>
+  <button class="nv" onclick="location.href='municipal.html'">🏘 Municipal Subscribers</button>
+  <button class="nv" onclick="location.href='inventory.html'">📦 Inventory</button>
+  <button class="nv on" onclick="scrollTo({top:0,behavior:'smooth'})">🔐 Accounts</button>
+
+  <div class="nav-t">Manage</div>
+  <button class="nv" id="bNew">＋ New Account</button>
+
+  <div class="nav-t">System</div>
+  <button class="nv" id="dk">🌙 Dark Mode</button>
+
+  <div class="side-foot">Office of the Administrator<br>Waterworks</div>
+ </aside>
+
+ <div class="col">
+  <header>
+   <div><h1>Accounts</h1><p>Create accounts and choose what each role can open · Office of the Administrator · Waterworks</p></div>
+   <div class="chip" id="today"></div>
+  </header>
+  <main>
+   <div class="stats" id="stats"></div>
+   <div class="panel">
+    <div class="ph2"><div><h3>User accounts</h3><small>Meter Readers only see the Municipal Subscribers of the barangays assigned to them. Maintenance only opens Water Meter Subscribers and Complaints.</small></div></div>
+    <div class="tw2" style="overflow:auto;border:1px solid var(--bd);border-radius:16px"><table style="min-width:820px">
+     <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Barangays</th><th>Status</th><th>Actions</th></tr></thead>
+     <tbody id="tb"></tbody>
+    </table></div>
+   </div>
+  </main>
+ </div>
+</div>
+<div class="modal" id="m"><div class="box" id="mb"></div></div>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase-sync.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/accounts.js"></script>
+</body>
+</html>

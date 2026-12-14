@@ -23,7 +23,14 @@ const DATEKEYS=['issueDate','nodDate','discDate'];
 
 /* ---------------- data ---------------- */
 let D=[];try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!Array.isArray(D))D=[];
-function save(){try{localStorage.setItem(KEY,JSON.stringify(D));return true}catch(e){toast('Browser storage is full - the change was NOT saved. Use ⬇ Backup (JSON) now.','#dc2626');return false}}
+D=AUTH.scope(D);   /* Meter Readers only get the subscribers of their assigned barangays */
+/* what gets written back: Admin = everything; Meter Reader = their barangays merged into the full list (others untouched) */
+function fullList(){
+ if(AUTH.isAdmin)return D;
+ let cur=[];try{cur=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!Array.isArray(cur))cur=[];
+ const dm=new Map(D.map(r=>[r.id,r])),have=new Set(cur.map(r=>r.id));
+ return D.filter(r=>!have.has(r.id)).concat(cur.filter(r=>!AUTH.brgyOK(r.brgy)||dm.has(r.id)).map(r=>AUTH.brgyOK(r.brgy)?dm.get(r.id):r))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(fullList()));return true}catch(e){toast('Browser storage is full - the change was NOT saved. Use ⬇ Backup (JSON) now.','#dc2626');return false}}
 function compact(r){const o={};for(const k in r){const v=r[k];if(v===''||v==null)continue;o[k]=v}if(o.balance==null)o.balance=0;return o}
 
 /* ---------------- filters / state ---------------- */
@@ -88,14 +95,14 @@ function table(){
  const pages=Math.max(1,Math.ceil(F.length/ps));if(pg>pages)pg=pages;
  const from=(pg-1)*ps,rows=F.slice(from,from+ps);
  $('#tb').innerHTML=rows.map((r,i)=>`<tr data-id="${r.id}"><td>${from+i+1}</td><td>${esc(r.brgy)}</td><td><button class="sm cd" data-a="card" data-id="${r.id}" title="Open Register Card">🧾</button> <b class="nm" data-a="card" data-id="${r.id}" title="Open Register Card">${esc(r.name)}</b></td><td>${esc(r.type)}</td><td>${badge(r.line,lineCls(r.line))}</td><td>${badge(r.meter,'d-ok')}</td><td>${esc(r.discStatus)||'—'}</td><td>${esc(lastPay(r))}</td><td class="num">${balHtml(r)}</td><td>${esc(r.remarks)}</td>
-  <td style="white-space:nowrap"><button class="sm" data-a="edit" data-id="${r.id}" title="Edit">✎</button> <button class="sm d" data-a="del" data-id="${r.id}" title="Delete">🗑</button></td></tr>`).join('')||`<tr><td colspan="11" class="empty">${D.length?'No subscribers match your filters.':'No subscribers yet. Click “⬆ Import (Excel / CSV)” on the left.'}</td></tr>`;
+  <td style="white-space:nowrap"><button class="sm" data-a="edit" data-id="${r.id}" title="Edit">✎</button> <button class="sm d" data-a="del" data-id="${r.id}" title="Delete">🗑</button></td></tr>`).join('')||`<tr><td colspan="11" class="empty">${D.length?'No subscribers match your filters.':AUTH.isAdmin?'No subscribers yet. Click “⬆ Import (Excel / CSV)” on the left.':'No subscribers in your assigned barangays.'}</td></tr>`;
  $('#info').textContent=F.length?`Showing ${from+1}–${Math.min(F.length,from+ps)} of ${F.length.toLocaleString()} subscriber(s)`:'0 subscribers';
  $('#pn').textContent=`Page ${pg} / ${pages}`;
  const ar=$('#balArrow');if(ar)ar.textContent=so==='bal'?' ▼':so==='balAsc'?' ▲':' ↕'}
 
 function render(){
  F=filtered();
- $('#hint').innerHTML=D.length?'':`<div class="hint"><h3>🏘 No municipal subscribers yet</h3><p>Import your master list: open it in Excel and keep the sheet <b>WATER SUBSCRIBERS</b>, then save the file as <b>.xlsx</b> (or as CSV) and import it.</p><button class="p" onclick="document.getElementById('imp').click()">⬆ Import (Excel / CSV)</button></div>`;
+ $('#hint').innerHTML=D.length?'':!AUTH.isAdmin?'<div class="hint"><h3>🏘 No subscribers found</h3><p>There are no municipal subscribers in your assigned barangays yet.</p></div>':`<div class="hint"><h3>🏘 No municipal subscribers yet</h3><p>Import your master list: open it in Excel and keep the sheet <b>WATER SUBSCRIBERS</b>, then save the file as <b>.xlsx</b> (or as CSV) and import it.</p><button class="p" onclick="document.getElementById('imp').click()">⬆ Import (Excel / CSV)</button></div>`;
  stats();widgets();table();
  const t=$('#today');if(t)t.textContent=new Date().toLocaleDateString('en-PH',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}
 
@@ -122,10 +129,13 @@ function form(id){
 function saveForm(id){
  const g=k=>{const e=$('#f_'+k);return e?e.value.trim():''};
  if(!g('brgy')||!g('name'))return toast('Barangay and Name are required','#dc2626');
+ if(!AUTH.isAdmin&&!AUTH.brgyOK(g('brgy')))return toast('You can only use the barangays assigned to you','#dc2626');
  const rec={id:id||uid()};FIELDS.forEach(f=>{rec[f[0]]=f[0]==='balance'?(parseFloat(g('balance'))||0):f[0]==='brgy'?g('brgy').toUpperCase():g(f[0])});
  const c=compact(rec);if(id){const i=D.findIndex(x=>x.id===id);D[i]=c}else D.unshift(c);
  save();buildFilters();closeM();render();toast(id?'Subscriber updated':'Subscriber added','#16a34a')}
-function del(id){const r=D.find(x=>x.id===id);if(r&&confirm('Delete '+r.name+' ('+r.brgy+')? This cannot be undone.'+(window.RC&&RC.has(id)?'\n\nHis/her Register Card will also be deleted.':''))){D=D.filter(x=>x.id!==id);window.RC&&RC.drop(id);save();buildFilters();closeM();render();toast('Deleted','#dc2626')}}
+function del(id){const r=D.find(x=>x.id===id);
+ if(r&&AUTH.needsApproval()){if(confirm('Ask the Admin to delete '+r.name+' ('+r.brgy+')?\n\nThe record stays until the Admin confirms.')){AUTH.requestDelete({kind:'municipal',id,label:r.name,detail:r.brgy+(r.type?' · '+r.type:'')});closeM()}return}
+ if(r&&confirm('Delete '+r.name+' ('+r.brgy+')? This cannot be undone.'+(window.RC&&RC.has(id)?'\n\nHis/her Register Card will also be deleted.':''))){D=D.filter(x=>x.id!==id);window.RC&&RC.drop(id);save();buildFilters();closeM();render();toast('Deleted','#dc2626')}}
 
 /* ---------------- import: Excel (.xlsx), CSV, JSON ---------------- */
 const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
@@ -181,6 +191,7 @@ function fromCsv(t){const grid=parseCSV(t).map(r=>r.map(s=>({s:s.trim(),n:null})
 function fromJson(t){let a=JSON.parse(t),cards=a&&a.cards;if(a&&Array.isArray(a.data))a=a.data;if(!Array.isArray(a))throw new Error('Not a backup file');return{recs:a.filter(r=>r&&r.name).map(r=>compact({...r,id:r.id||uid()})),sheet:'Backup',cards}}
 
 async function doImport(file){
+ if(!AUTH.can('import'))return toast('Only the Admin can import data','#dc2626');
  try{
   const n=file.name.toLowerCase();toast('Reading '+file.name+' ...');
   const res=n.endsWith('.xlsx')?await fromXlsx(file):n.endsWith('.json')?fromJson(await file.text()):fromCsv(await file.text());
@@ -202,7 +213,7 @@ function exportCSV(){
  const head=FIELDS.map(f=>cell(f[1].toUpperCase())).join(',');
  download(`municipal-subscribers-${isF()?'filtered':'all'}-${stamp()}.csv`,'\uFEFF'+[head].concat(F.map(r=>FIELDS.map(f=>cell(f[0]==='balance'?(+r.balance||0).toFixed(2):r[f[0]])).join(','))).join('\r\n'),'text/csv;charset=utf-8');
  toast(F.length.toLocaleString()+' row(s) exported','#16a34a')}
-function exportJSON(){download(`municipal-subscribers-backup-${stamp()}.json`,JSON.stringify({exported:new Date().toISOString(),data:D,cards:window.RC?RC.all():{}}),'application/json');toast('Backup saved: '+D.length.toLocaleString()+' subscriber(s) + register cards','#16a34a')}
+function exportJSON(){if(!AUTH.isAdmin)return;download(`municipal-subscribers-backup-${stamp()}.json`,JSON.stringify({exported:new Date().toISOString(),data:D,cards:window.RC?RC.all():{}}),'application/json');toast('Backup saved: '+D.length.toLocaleString()+' subscriber(s) + register cards','#16a34a')}
 function printList(){
  if(!F.length)return toast('Nothing to print','#dc2626');
  $('#pa').innerHTML=`<h2 style="margin:0">Municipal Water Subscribers</h2>
@@ -220,7 +231,7 @@ try{setDark(localStorage.getItem('wm_dark')==='1')}catch(e){}
 const on=(id,ev,fn)=>$(id).addEventListener(ev,fn);
 on('#bAdd','click',()=>form());on('#bPrint','click',printList);on('#bImp','click',()=>$('#imp').click());on('#bCsv','click',exportCSV);on('#bJson','click',exportJSON);
 on('#dk','click',()=>setDark(!document.body.classList.contains('dark')));
-on('#bDel','click',()=>{if(!D.length)return toast('The municipal list is already empty');if(confirm('Delete ALL '+D.length.toLocaleString()+' municipal subscribers?\n\nThis cannot be undone. (Your Water Meter Subscriber system is not affected.)')&&confirm('Last warning: really delete everything in the municipal list?')){D=[];save();fb=ft=fl=fm='';buildFilters();render();toast('Municipal list deleted','#dc2626')}});
+on('#bDel','click',()=>{if(!AUTH.isAdmin)return;if(!D.length)return toast('The municipal list is already empty');if(confirm('Delete ALL '+D.length.toLocaleString()+' municipal subscribers?\n\nThis cannot be undone. (Your Water Meter Subscriber system is not affected.)')&&confirm('Last warning: really delete everything in the municipal list?')){D=[];save();fb=ft=fl=fm='';buildFilters();render();toast('Municipal list deleted','#dc2626')}});
 on('#imp','change',e=>{const f=e.target.files[0];e.target.value='';if(f)doImport(f)});
 let tmr;on('#q','input',e=>{q=e.target.value;clearTimeout(tmr);tmr=setTimeout(()=>{pg=1;render()},150)});
 [['#fb',v=>fb=v],['#ft',v=>ft=v],['#fl',v=>fl=v],['#fm',v=>fm=v],['#fq',v=>fq=v],['#so',v=>so=v]].forEach(([id,fn])=>on(id,'change',e=>{fn(e.target.value);pg=1;render()}));

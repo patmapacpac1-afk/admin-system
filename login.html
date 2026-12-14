@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Login · Water Meter Subscriber System</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/dashboard.css">
+<link rel="stylesheet" href="css/auth.css">
+</head>
+<body class="lg">
+<div class="lgc">
+ <div class="lgh"><i>💧</i><h1>Water Meter Subscriber System</h1><p>Office of the Administrator · Waterworks</p></div>
+
+ <form id="fLogin" autocomplete="on" style="display:none">
+  <label for="u">Username</label><input id="u" name="username" autocomplete="username" autocapitalize="none" required>
+  <label for="p">Password</label><input id="p" name="password" type="password" autocomplete="current-password" required>
+  <div class="err" id="err"></div>
+  <button class="p go" id="goL" type="submit">Log in</button>
+  <div class="note">Accounts are created by the Admin.</div>
+ </form>
+
+ <form id="fSetup" style="display:none">
+  <div style="background:#ede9fe;color:#5b21b6;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600">First time setup: create the Admin account. All 3 admin users will share it.</div>
+  <label for="sn">Display name</label><input id="sn" value="Administrator" required>
+  <label for="su">Username</label><input id="su" autocapitalize="none" required>
+  <label for="sp">Password (at least 8 characters)</label><input id="sp" type="password" autocomplete="new-password" required>
+  <label for="sp2">Repeat password</label><input id="sp2" type="password" autocomplete="new-password" required>
+  <div class="err" id="err2"></div>
+  <button class="p go" type="submit">Create Admin account</button>
+ </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase-sync.js"></script>
+<script src="js/auth.js"></script>
+<script>
+(function(){
+ const A=AUTH,$=s=>document.getElementById(s);
+ try{if(localStorage.getItem('wm_dark')==='1')document.body.classList.add('dark')}catch(e){}
+ const next=(()=>{const n=new URLSearchParams(location.search).get('next')||'';return /^[a-z]+\.html$/.test(n)?n:''})();
+ const go=u=>location.replace(next&&A.roles[u.role].pages.includes(next.replace('.html',''))?next:A.home(u.role));
+ if(A.user)return go(A.user);                       /* already logged in */
+
+ const show=(id,m)=>{const e=$(id);e.textContent=m;e.style.display='block'};
+ const first=A.users().length===0;
+ $(first?'fSetup':'fLogin').style.display='block';
+ (first?$('sn'):$('u')).focus();
+
+ /* simple lock-out: 5 wrong tries = wait 30 seconds */
+ const lock=()=>{try{return JSON.parse(sessionStorage.getItem('wm_lock'))||{n:0,t:0}}catch(e){return{n:0,t:0}}};
+ $('fLogin').addEventListener('submit',async e=>{
+  e.preventDefault();$('err').style.display='none';
+  const L=lock();if(L.t>Date.now())return show('err','Too many tries. Please wait '+Math.ceil((L.t-Date.now())/1000)+' seconds.');
+  const btn=$('goL');btn.disabled=true;btn.textContent='Checking...';
+  try{
+   const name=$('u').value.trim().toLowerCase(),u=A.users().find(x=>x.username===name);
+   const ok=u&&u.active!==false&&(await A.hashPw($('p').value,u.salt))===u.hash;
+   if(!ok){const n=L.n+1;sessionStorage.setItem('wm_lock',JSON.stringify({n:n>=5?0:n,t:n>=5?Date.now()+30000:0}));
+    show('err',u&&u.active===false?'This account is disabled. Please contact the Admin.':'Wrong username or password.');}
+   else{sessionStorage.removeItem('wm_lock');A.startSession(u);go(u)}
+  }catch(x){show('err',x.message)}
+  btn.disabled=false;btn.textContent='Log in'});
+
+ $('fSetup').addEventListener('submit',async e=>{
+  e.preventDefault();$('err2').style.display='none';
+  const un=$('su').value.trim().toLowerCase(),pw=$('sp').value;
+  if(!/^[a-z0-9._-]{3,}$/.test(un))return show('err2','Username: at least 3 letters/numbers (no spaces).');
+  if(pw.length<8)return show('err2','Password must be at least 8 characters.');
+  if(pw!==$('sp2').value)return show('err2','The two passwords do not match.');
+  if(A.users().length)return location.reload();
+  try{const salt=A.newSalt(),u={id:A.uid(),username:un,name:$('sn').value.trim()||'Administrator',role:'admin',brgys:[],active:true,salt,hash:await A.hashPw(pw,salt),created:new Date().toISOString()};
+   A.saveUsers([u]);A.startSession(u);go(u)}catch(x){show('err2',x.message)}});
+})();
+</script>
+</body>
+</html>
