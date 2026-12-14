@@ -130,4 +130,10 @@ body.dark #ovBox [stroke="#772f37"]{stroke:#e07a86}
 body.dark #ovBox [fill="#fff"][stroke]{fill:#1e2128}
 /* move the Synced pill off the sidebar */
 .sync-badge{left:auto!important;right:12px!important;bottom:12px!important}
+/* user box (name, bell, Log out): auth.css still has white-on-white from the old purple sidebar */
+.ub,body.dark .ub{background:var(--bg);border:1px solid var(--bd);border-radius:10px}
+.ubw i{background:var(--acc-bg);border-radius:8px}
+.ubw b{color:var(--tx)}.ubw small{color:var(--mu);opacity:1}
+.uba button,body.dark .uba button{background:var(--sf)!important;color:var(--tx)!important;border:1px solid var(--bd2)!important;border-radius:8px;min-height:36px}
+.uba button:hover,body.dark .uba button:hover{background:var(--soft)!important;border-color:var(--acc)!important}
 }
