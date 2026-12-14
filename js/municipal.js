@@ -225,7 +225,7 @@ function printList(){
 
 /* ---------------- dark mode (same switch as the Water Meter page) ---------------- */
 function setDark(on){document.body.classList.toggle('dark',on);$('#dk').textContent=on?'Light Mode':'Dark Mode';try{localStorage.setItem('wm_dark',on?'1':'0')}catch(e){}}
-try{setDark(localStorage.getItem('wm_dark')!=='0')}catch(e){}
+try{setDark(localStorage.getItem('wm_dark')==='1')}catch(e){}
 
 /* ---------------- wiring ---------------- */
 const on=(id,ev,fn)=>$(id).addEventListener(ev,fn);

@@ -166,7 +166,7 @@ function printAll(){$('#pa').innerHTML=OFFS.filter(o=>INV[o[0]].length).map(o=>s
 
 /* ---------------- dark mode ---------------- */
 function setDark(on){document.body.classList.toggle('dark',on);$('#dk').textContent=on?'Light Mode':'Dark Mode';try{localStorage.setItem('wm_dark',on?'1':'0')}catch(e){}}
-try{setDark(localStorage.getItem('wm_dark')!=='0')}catch(e){}
+try{setDark(localStorage.getItem('wm_dark')==='1')}catch(e){}
 
 /* ---------------- wiring ---------------- */
 const on=(id,ev,fn)=>$(id).addEventListener(ev,fn);

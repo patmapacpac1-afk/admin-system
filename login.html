@@ -35,7 +35,7 @@
 <script>
 (function(){
  const A=AUTH,$=id=>document.getElementById(id);
- try{if(localStorage.getItem('wm_dark')!=='0')document.body.classList.add('dark')}catch(e){}
+ try{if(localStorage.getItem('wm_dark')==='1')document.body.classList.add('dark')}catch(e){}
 
  /* where to go after logging in: the page they asked for, if their role may open it */
  const next=(()=>{const n=new URLSearchParams(location.search).get('next')||'';return /^[a-z]+\.html$/.test(n)?n:''})();
