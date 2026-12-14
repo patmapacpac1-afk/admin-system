@@ -6,7 +6,7 @@ button.mm{background:#ef4444!important;color:#fff!important;box-shadow:0 2px 6px
 button.mm:hover{background:#dc2626!important}
 span.mm.ok{background:#dcfce7;color:#166534;cursor:default}
 body.dark span.mm.ok{background:#12351f;color:#86efac}
-.cnt{display:inline-block;min-width:22px;text-align:center;background:#fff;color:#7a4df2;border-radius:12px;padding:0 7px;font-size:12px;font-weight:800;margin-left:4px}
+.cnt{display:inline-block;min-width:22px;text-align:center;background:#fff;color:#772f37;border-radius:12px;padding:0 7px;font-size:12px;font-weight:800;margin-left:4px}
 .trk td{white-space:normal}.trk input.tb{width:100%;min-width:170px;padding:7px 9px;border:1px solid var(--bd);border-radius:8px;font:inherit;text-transform:uppercase}
 .trk input.tb.warn{border-color:#ef4444;background:#fef2f2}
 body.dark .trk input.tb.warn{background:#3a1717}

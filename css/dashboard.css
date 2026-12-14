@@ -1,5 +1,5 @@
 /* Dashboard design - load AFTER style.css and complaints.css. Only changes the look, not the data. */
-:root{--navy:#2b2560;--blue:#6d4bf0;--aqua:#9b7bff;--bg:#f4f5fb;--tx:#1f2347;--mu:#8085a5;--bd:#e8e9f4;--pur:#7c5cf0}
+:root{--navy:#2b2560;--blue:#772f37;--aqua:#ab8258;--bg:#f4f5fb;--tx:#1f2347;--mu:#8085a5;--bd:#e8e9f4;--pur:#772f37}
 body{background:var(--bg)}
 button{background:#efedfd}
 .app{display:flex;align-items:flex-start;min-height:100vh}
@@ -7,7 +7,7 @@ button{background:#efedfd}
 
 /* ---------- left sidebar ---------- */
 .side{position:sticky;top:16px;margin:16px 0 16px 16px;width:238px;flex:none;height:calc(100vh - 32px);overflow:auto;border-radius:26px;
- background:linear-gradient(180deg,#a24bf6 0%,#7a4df2 45%,#5f55f3 100%);color:#fff;padding:20px 14px;
+ background:linear-gradient(180deg,#a24bf6 0%,#772f37 45%,#5f55f3 100%);color:#fff;padding:20px 14px;
  box-shadow:0 14px 34px rgba(109,75,240,.35);display:flex;flex-direction:column;gap:3px;scrollbar-width:none}
 .side::-webkit-scrollbar{display:none}
 body.dark .side{background:linear-gradient(180deg,#6a2fb5 0%,#4a35b0 50%,#3a3aa8 100%)}
@@ -48,7 +48,7 @@ body main .stats .stat:nth-child(4){background:linear-gradient(135deg,#16a34a,#5
 body main .stats .stat:nth-child(4)::before{content:'✅'}
 body main .stats .stat:nth-child(5){background:linear-gradient(135deg,#5b6478,#98a2b8)}
 body main .stats .stat:nth-child(5)::before{content:'⛔'}
-body main .stats .stat:nth-child(6){background:linear-gradient(135deg,#3563d6,#3d94fb)}
+body main .stats .stat:nth-child(6){background:linear-gradient(135deg,#3563d6,#ab8258)}
 body main .stats .stat:nth-child(6)::before{content:'💰'}
 
 /* ---------- panels ---------- */
@@ -90,7 +90,7 @@ body.dark .tabs a.on{background:#243a56;color:#c4b5fd}
 .br .t{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;margin-bottom:6px}
 .br .t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .br .tr{height:9px;background:var(--bg);border-radius:9px;overflow:hidden}
-.br .tr i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#7c5cf0,#a77bff)}
+.br .tr i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#772f37,#ab8258)}
 .br.click{cursor:pointer}.br.click:hover .t span{color:var(--pur)}
 
 /* ---------- subscribers table look ---------- */

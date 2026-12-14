@@ -3,15 +3,15 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 body.loginpg{
-  --ink:#1f2347;--mu:#6b7194;--bd:#e2e4f2;--pri:#6d4bf0;--pri2:#5a3be0;--card:#fff;--field:#fff;--err-bg:#fee2e2;--err:#991b1b;
+  --ink:#1f2347;--mu:#6b7194;--bd:#e2e4f2;--pri:#772f37;--pri2:#5a3be0;--card:#fff;--field:#fff;--err-bg:#fee2e2;--err:#991b1b;
   min-height:100vh;display:grid;place-items:center;padding:20px;
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);
-  background:linear-gradient(135deg,#2b2560,#6d4bf0 60%,#14b8c4);
+  background:linear-gradient(135deg,#2b2560,#772f37 60%,#14b8c4);
 }
 body.loginpg.dark{--ink:#eef0ff;--mu:#a4a9d4;--bd:#3d4280;--card:#23264a;--field:#2c3060;--err-bg:#4c1d1d;--err:#fecaca}
 .lcard{width:100%;max-width:400px;background:var(--card);border-radius:26px;padding:32px 28px 26px;box-shadow:0 24px 70px rgba(0,0,0,.35)}
 .lhead{text-align:center;margin-bottom:22px}
-.llogo{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:20px;background:linear-gradient(135deg,#7c5cf0,#14b8c4);font-size:32px;margin-bottom:10px}
+.llogo{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:20px;background:linear-gradient(135deg,#772f37,#14b8c4);font-size:32px;margin-bottom:10px}
 .lhead h1{margin:0;font-size:21px;line-height:1.25}
 .lhead p{margin:6px 0 0;color:var(--mu);font-size:13px}
 .lcard form[hidden]{display:none}

@@ -20,7 +20,7 @@ const fin=n=>n==null?'':Number.isInteger(n)?String(n):n.toFixed(2);
 const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(/,/g,''));return isFinite(n)?n:null};
 const nk=s=>String(s||'').toLowerCase().replace(/[^a-z0-9ñ ]+/g,' ').split(/\s+/).filter(w=>w.length>1).sort().join(' ');
 const mdy=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?(+m[2])+'/'+(+m[3])+'/'+m[1].slice(2):''};
-function toast(t,c='#6d4bf0'){const e=$('#toast');if(!e)return;e.textContent=t;e.style.background=c;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',3800)}
+function toast(t,c='#772f37'){const e=$('#toast');if(!e)return;e.textContent=t;e.style.background=c;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',3800)}
 
 /* ---------- storage ---------- */
 let CARDS={};try{CARDS=JSON.parse(localStorage.getItem(CK))}catch(e){}if(!CARDS||typeof CARDS!=='object'||Array.isArray(CARDS))CARDS={};

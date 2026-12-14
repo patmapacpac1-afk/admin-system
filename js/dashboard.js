@@ -27,7 +27,7 @@
 
  function chart(M){
   if(!M.length)return '<div class="empty">No payment dates yet.</div>';
-  const W=640,H=250,L=48,R=30,T=14,B=34,w=W-L-R,h=H-T-B,col=mode==='amt'?'#7c5cf0':'#ff9a3c';
+  const W=640,H=250,L=48,R=30,T=14,B=34,w=W-L-R,h=H-T-B,col=mode==='amt'?'#772f37':'#ff9a3c';
   const raw=Math.max(...M.map(m=>m[mode])),mx=mode==='cnt'?Math.max(4,Math.ceil(raw/4)*4):nice(raw);
   const X=i=>M.length===1?L+w/2:L+i*w/(M.length-1),Y=v=>T+h-v/mx*h;
   let g='';for(let i=0;i<=4;i++){const y=Y(mx*i/4);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" style="stroke:var(--bd)" stroke-dasharray="4 4"/><text x="${L-8}" y="${y+4}" text-anchor="end">${compact(mx*i/4)}</text>`}
@@ -83,7 +83,7 @@
 
  function purposes(){
   return `<div class="ph2"><div><h3>Purpose of Application</h3><small>Number of subscribers${tag()}</small></div></div>`+
-   bars(PUR.map(p=>({n:p,c:F.filter(s=>s.purpose===p).length})),false,['linear-gradient(90deg,#7c5cf0,#a77bff)','linear-gradient(90deg,#ff9a3c,#ffc07a)','linear-gradient(90deg,#3563d6,#3d94fb)','linear-gradient(90deg,#f2544f,#ff8f86)'])}
+   bars(PUR.map(p=>({n:p,c:F.filter(s=>s.purpose===p).length})),false,['linear-gradient(90deg,#772f37,#ab8258)','linear-gradient(90deg,#ff9a3c,#ffc07a)','linear-gradient(90deg,#3563d6,#ab8258)','linear-gradient(90deg,#f2544f,#ff8f86)'])}
 
  function draw(){try{
   F=filtered();

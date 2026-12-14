@@ -26,7 +26,7 @@
 .off b{font-size:17px}.off span{font-size:12.5px;color:rgba(255,255,255,.92)}
 .off::after{content:'';position:absolute;right:-34px;top:-34px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.12)}
 .off.o-admin{background:linear-gradient(135deg,#7f63e6,#b39cf0)}
-.off.o-waterworks{background:linear-gradient(135deg,#3563d6,#3d94fb)}
+.off.o-waterworks{background:linear-gradient(135deg,#3563d6,#ab8258)}
 .off.o-slaughterhouse{background:linear-gradient(135deg,#f2544f,#ff8f86)}
 .off.o-cemetery{background:linear-gradient(135deg,#5b6478,#98a2b8)}
 

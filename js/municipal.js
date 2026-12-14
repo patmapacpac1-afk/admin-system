@@ -8,7 +8,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const peso=n=>'₱ '+(+n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const sum=a=>a.reduce((x,y)=>x+y,0);
-const toast=(t,c='#6d4bf0')=>{const e=$('#toast');e.textContent=t;e.style.background=c;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',4200)};
+const toast=(t,c='#772f37')=>{const e=$('#toast');e.textContent=t;e.style.background=c;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',4200)};
 const fd=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')?new Date(d+'T00:00:00').toLocaleDateString('en-PH',{year:'numeric',month:'short',day:'numeric'}):(d||'—');
 const MONTHS=['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
 
@@ -76,7 +76,7 @@ function widgets(){
   <div class="tabs"><a data-m="cnt" class="${mode==='cnt'?'on':''}">Subscribers</a><a data-m="bal" class="${mode==='bal'?'on':''}">Balance</a></div></div>
   <div class="cols2">${bars(G.map(g=>({n:g.n,v:mode==='bal'?g.b:g.c,label:mode==='bal'?peso(g.b):g.c.toLocaleString()})),{click:true})}</div>`;
  /* donut: line status */
- const L=group('line').sort((a,b)=>b.c-a.c),pal=['#22c55e','#ffb02e','#ef4444','#3d94fb','#a77bff','#94a3b8'],T=F.length,R=70,C=2*Math.PI*R,gap=L.length>1?4:0;
+ const L=group('line').sort((a,b)=>b.c-a.c),pal=['#22c55e','#ffb02e','#ef4444','#ab8258','#ab8258','#94a3b8'],T=F.length,R=70,C=2*Math.PI*R,gap=L.length>1?4:0;
  const col=(n,i)=>/operation/i.test(n)?'#22c55e':/pending/i.test(n)?'#ffb02e':pal[2+(i%4)];
  let off=0,seg='';L.forEach((g,i)=>{const len=g.c/T*C;seg+=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="${col(g.n,i)}" stroke-width="22" stroke-dasharray="${Math.max(len-gap,.1)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 100 100)"><title>${esc(g.n)}: ${g.c}</title></circle>`;off+=len});
  const op=F.filter(r=>/operation/i.test(r.line||'')).length;
@@ -84,7 +84,7 @@ function widgets(){
   <svg class="donut" viewBox="0 0 200 200"><circle cx="100" cy="100" r="${R}" fill="none" style="stroke:var(--bg)" stroke-width="22"/>${seg}
   <text class="big" x="100" y="106" text-anchor="middle">${T?Math.round(op/T*100):0}%</text><text class="sm2" x="100" y="126" text-anchor="middle">Operational</text></svg>
   <div class="lg">${L.slice(0,6).map((g,i)=>`<div><i style="background:${col(g.n,i)}"></i>${esc(g.n)}<b>${g.c.toLocaleString()}</b><small>${T?Math.round(g.c/T*100):0}%</small></div>`).join('')}</div>`;
- const cc=['linear-gradient(90deg,#7c5cf0,#a77bff)','linear-gradient(90deg,#ff9a3c,#ffc07a)','linear-gradient(90deg,#3563d6,#3d94fb)','linear-gradient(90deg,#16a34a,#58d68d)','linear-gradient(90deg,#f2544f,#ff8f86)'];
+ const cc=['linear-gradient(90deg,#772f37,#ab8258)','linear-gradient(90deg,#ff9a3c,#ffc07a)','linear-gradient(90deg,#3563d6,#ab8258)','linear-gradient(90deg,#16a34a,#58d68d)','linear-gradient(90deg,#f2544f,#ff8f86)'];
  $('#tyBox').innerHTML=`<div class="ph2"><div><h3>Type of Connection</h3><small>Number of subscribers${tag()}</small></div></div>`+bars(group('type').sort((a,b)=>b.c-a.c).slice(0,8).map(g=>({n:g.n,v:g.c})),{colors:cc});
  $('#meBox').innerHTML=`<div class="ph2"><div><h3>Water Meter Status</h3><small>Number of subscribers${tag()}</small></div></div>`+bars(group('meter').sort((a,b)=>b.c-a.c).slice(0,8).map(g=>({n:g.n,v:g.c})),{colors:cc.slice().reverse()});
  const H=F.filter(r=>(+r.balance||0)>0).sort((a,b)=>b.balance-a.balance).slice(0,6);
