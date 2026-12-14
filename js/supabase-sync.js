@@ -16,6 +16,12 @@
 
   let pulled = false;
 
+  // "dirty" flag = this browser has a save the server may not have received yet.
+  // On the next page load, dirty data is uploaded instead of being overwritten by the server copy.
+  const DIRTY = k => '_wm_sync_dirty_' + k;
+  const isDirty = k => lsGet(DIRTY(k)) !== null;
+  const stamp = {};            // latest save number per key
+
   /* ---------- small status badge (bottom-left). Delete this block if you don't want it ---------- */
   let badgeEl = null;
   function badge(ok, msg) {
@@ -45,6 +51,7 @@
   const timers = {};
   function push(k, v) {
     if (!pulled) return;                       // never overwrite the server with stale data
+    const mine = stamp[k] = (stamp[k] || 0) + 1;
     clearTimeout(timers[k]);
     timers[k] = setTimeout(() => {
       let val;
@@ -55,7 +62,10 @@
                    Prefer: 'resolution=merge-duplicates,return=minimal' },
         body: JSON.stringify({ key: k, value: val, updated_at: new Date().toISOString() })
       }).then(r => {
-        if (r.ok) { badge(true, 'Synced'); return; }
+        if (r.ok) {
+          if (stamp[k] === mine) localStorage.removeItem(DIRTY(k));   // nothing newer waiting
+          badge(true, 'Synced'); return;
+        }
         r.text().then(t => {
           console.warn('[sync] save failed', r.status, t);
           badge(false, 'Save failed (' + r.status + ') - see Console');
@@ -77,12 +87,17 @@
       const have = new Set();
       JSON.parse(x.responseText).forEach(r => {
         have.add(r.key);
-        if (KEYS.includes(r.key)) lsSet(r.key, JSON.stringify(r.value));
+        if (!KEYS.includes(r.key)) return;
+        if (isDirty(r.key) && lsGet(r.key) !== null) return;   // unsent local save wins
+        lsSet(r.key, JSON.stringify(r.value));
       });
       pulled = true;
       badge(true, 'Synced');
-      // first run: upload whatever this browser already has
-      KEYS.forEach(k => { const v = lsGet(k); if (v && !have.has(k)) push(k, v); });
+      // upload anything the server doesn't have yet, and any unsent local saves
+      KEYS.forEach(k => {
+        const v = lsGet(k);
+        if (v && (!have.has(k) || isDirty(k))) push(k, v);
+      });
     } else {
       console.warn('[sync] could not load data', x.status, x.responseText);
       badge(false, 'Not syncing (' + x.status + ') - see Console');
@@ -95,7 +110,10 @@
   /* ---------- 2) push every save ---------- */
   Storage.prototype.setItem = function (k, v) {
     rawSet.call(this, k, v);
-    if (this === localStorage && KEYS.includes(k)) push(k, v);
+    if (this === localStorage && KEYS.includes(k)) {
+      rawSet.call(localStorage, DIRTY(k), '1');
+      push(k, v);
+    }
   };
 
   /* ---------- 3) live feed from other devices ---------- */
