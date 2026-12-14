@@ -122,3 +122,12 @@ body.loginpg.dark .lpw button{color:#f2a6ae}
 .llogo img{width:84px;height:84px;border-radius:50%}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* fixes after go-live */
+@media screen{
+/* chart colour is set in dashboard.js; lighten it in dark mode */
+body.dark #ovBox [stroke="#772f37"]{stroke:#e07a86}
+body.dark #ovBox [fill="#fff"][stroke]{fill:#1e2128}
+/* move the Synced pill off the sidebar */
+.sync-badge{left:auto!important;right:12px!important;bottom:12px!important}
+}
