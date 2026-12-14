@@ -235,6 +235,6 @@ function deleteAll(){
 /* ---------- dark mode ---------- */
 function setDark(on){document.body.classList.toggle('dark',on);const b=$('#dk');if(b)b.textContent=on?'Light Mode':'Dark Mode';try{localStorage.setItem('wm_dark',on?'1':'0')}catch(e){}}
 function toggleDark(){setDark(!document.body.classList.contains('dark'))}
-try{setDark(localStorage.getItem('wm_dark')==='1')}catch(e){}
+try{setDark(localStorage.getItem('wm_dark')!=='0')}catch(e){}
 
 load();D.forEach(s=>{if(/NaN/.test(s.geo||'')){s.geo='';s.geoPhoto=''}});save();render();
