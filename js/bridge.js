@@ -38,7 +38,7 @@ function muniAdd(list){
 /* ---- red mini button next to the name ---- */
 function muBtn(s){
  return inMuni(s)?'<span class="mm ok" title="Already in the Municipal list">✓ M</span>'
-  :`<button class="mm" title="NOT in the Municipal list yet - click to add it" onclick="event.stopPropagation();muniOne('${s.id}')">M</button>`}
+  :`<button class="mm" title="NOT in the Municipal list yet - click to add it" onclick="event.stopPropagation();muniOne('${s.id}')">＋ M</button>`}
 function updTrk(){
  const n=D.filter(s=>!inMuni(s)).length,e=$('#trkN');if(e){e.textContent=n;e.style.display=n?'':'none'}}
 
@@ -67,7 +67,7 @@ function openTracker(q,focusId){
  $('#mb').classList.remove('wide');
  $('#mb').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>🔴 Not in the Municipal list</h2><span style="color:var(--mu)">${all} subscriber(s) from the Water Meter list are not in the Municipal list yet. They stay in this Water Meter list after transfer.</span></div><button class="np" onclick="closeM()">✕</button></div>
   <div class="row np" style="margin:14px 0"><input type="text" id="tq" placeholder="🔍 Search name / address..." value="${esc(TRK.q)}" oninput="TRK.q=this.value;trkFilter()">
-   <button class="g" onclick="trkAll()">Transfer All (${all})</button><button onclick="printTracker()">Print</button></div>
+   <button class="g" onclick="trkAll()">⇉ Transfer All (${all})</button><button onclick="printTracker()">🖨 Print</button></div>
   <p style="margin:0 0 10px;color:var(--mu);font-size:13px">Transferred subscribers are saved in the Municipal list as <b>Residential · Operational · IN-SERVICE</b> (everything else blank), in the barangay shown below. Red boxes = barangay is blank or not found in the Municipal list – fix it before transferring.</p>
   <datalist id="dlB">${[...MI.bm.values()].sort().map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
   <div class="ctw"><table class="ct trk"><thead><tr><th>#</th><th>Name</th><th>Address (Water Meter)</th><th>Barangay in Municipal</th><th></th></tr></thead><tbody id="trkB">${rows||'<tr><td colspan="5" class="empty">🎉 Everyone is already in the Municipal list.</td></tr>'}</tbody></table></div>`;

@@ -75,13 +75,13 @@ function draw(){
  $('#mb').classList.add('wide');
  $('#mb').innerHTML=`<div class="rc ${ro?'ro':''}" id="rc">
  <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2>🧾 Register Card of Water Subscriber</h2><span style="color:var(--mu)">Mogpog, Marinduque</span></div>
-  <div class="row"><span id="rcSave" class="rcs"></span><button id="rcLock" data-rc="lock" class="${ro?'o':'g'}">${ro?'✎ Edit':'🔒 Lock (view only)'}</button><button class="p" data-rc="print">Print</button><button data-rc="close">✕</button></div></div>
+  <div class="row"><span id="rcSave" class="rcs"></span><button id="rcLock" data-rc="lock" class="${ro?'o':'g'}">${ro?'✎ Edit':'🔒 Lock (view only)'}</button><button class="p" data-rc="print">🖨 Print</button><button data-rc="close">✕</button></div></div>
  <div class="rch">
   <div><label>Name of Subscriber</label><input type="text" value="${esc(rec.name)}" readonly style="font-weight:700" title="Change the name using ✎ Edit in the Municipal list"></div>
   ${H('addr','Address')}${H('kind','Kind (Residential / Commercial)')}${H('meter','Meter No.')}${H('installed','Date Installed','date')}${H('initial','Initial Reading')}
  </div>
  <div class="row rcb"><label style="font-weight:700">Period Covered (Year)</label><select id="rcy">${ys.map(y=>`<option ${y===yr?'selected':''}>${y}</option>`).join('')}</select>
-  <button class="sm" data-rc="addyear">Add Year</button><button class="sm" data-rc="tariff">Rates & Penalty</button><button class="sm g" data-rc="sync" title="Copy the unpaid total to the Remaining Balance in the Municipal list">Update Municipal Balance</button></div>
+  <button class="sm" data-rc="addyear">＋ Add Year</button><button class="sm" data-rc="tariff">⚙ Rates & Penalty</button><button class="sm g" data-rc="sync" title="Copy the unpaid total to the Remaining Balance in the Municipal list">↻ Update Municipal Balance</button></div>
  <div id="rcT" class="rct-set" style="display:none"><b>Rates (apply to all cards)</b>
   <div class="rch" style="margin:8px 0 0">${tin('Residential','minCu','Residential: first __ cu.m = minimum','1')}${tin('Residential','minAmt','Residential: minimum charge (₱)')}${tin('Residential','rate','Residential: ₱ per cu.m above minimum')}
   ${tin('Commercial','minCu','Commercial: first __ cu.m = minimum','1')}${tin('Commercial','minAmt','Commercial: minimum charge (₱)')}${tin('Commercial','rate','Commercial: ₱ per cu.m above minimum')}
@@ -101,7 +101,7 @@ function draw(){
  </tbody></table></div>
  <div class="rcsum" id="rcSum"></div>
  <p class="rchint">Type the <b>Present Reading</b> – the cu.m used, amount and total are computed for you. Press <b>%</b> on a month that was paid late to add the ${T.pen}% penalty. Enter the <b>O.R. Number / Date Paid</b> once paid; months with a bill but no payment count as <b>unpaid</b> (shown in red). Press <b>Enter</b> to jump to the next month.</p>
- <div class="foot"><button data-rc="close">Close</button><button class="p" data-rc="print">Print this year</button></div></div>`;
+ <div class="foot"><button data-rc="close">Close</button><button class="p" data-rc="print">🖨 Print this year</button></div></div>`;
  $('#m').classList.add('on');applyRo();refresh()}
 function applyRo(){document.querySelectorAll('#rc [data-f],#rc [data-h],#rc [data-t],#rc [data-tp]').forEach(i=>i.readOnly=ro)}
 

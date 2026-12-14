@@ -13,7 +13,7 @@ function render(){
   <td><span class="rb ${u.role}">${ROLES[u.role].label}</span></td>
   <td>${u.role==='reader'?`<div class="chips">${(u.brgys||[]).map(b=>`<span class="chip2">${esc(b)}</span>`).join('')||'<small style="color:#dc2626">None assigned</small>'}</div>`:'<small style="color:var(--mu)">—</small>'}</td>
   <td>${u.active===false?'<span class="badge b-dis">Disabled</span>':'<span class="badge b-con">Active</span>'}</td>
-  <td class="act2"><button class="sm" data-a="edit" data-id="${u.id}">Edit</button> ${u.id===A.user.id?'':`<button class="sm o" data-a="tog" data-id="${u.id}">${u.active===false?'Enable':'Disable'}</button> <button class="sm d" data-a="del" data-id="${u.id}">🗑</button>`}</td></tr>`).join('')
+  <td class="act2"><button class="sm" data-a="edit" data-id="${u.id}">✎ Edit</button> ${u.id===A.user.id?'':`<button class="sm o" data-a="tog" data-id="${u.id}">${u.active===false?'Enable':'Disable'}</button> <button class="sm d" data-a="del" data-id="${u.id}">🗑</button>`}</td></tr>`).join('')
   ||'<tr><td colspan="6" class="empty">No accounts yet.</td></tr>';
  $('#today').textContent=new Date().toLocaleDateString('en-PH',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}
 
@@ -35,7 +35,7 @@ function form(id){
    <input id="a_extra" style="margin-top:8px" placeholder="Other barangays, separated by commas (optional)">
    <small style="color:var(--mu)">The reader sees only subscribers whose barangay matches these.</small></div>
  </div>
- <div class="foot"><button id="mx2">Cancel</button><button class="p" id="a_save" data-id="${id||''}">Save</button></div>`;
+ <div class="foot"><button id="mx2">Cancel</button><button class="p" id="a_save" data-id="${id||''}">💾 Save</button></div>`;
  const sync=()=>{$('#a_bw').style.display=$('#a_role').value==='reader'?'':'none'};$('#a_role').onchange=sync;sync();
  $('#m').classList.add('on')}
 
@@ -80,7 +80,7 @@ document.addEventListener('click',e=>{
  a.dataset.a==='edit'?form(a.dataset.id):a.dataset.a==='tog'?toggle(a.dataset.id):del(a.dataset.id)});
 $('#m').addEventListener('mousedown',e=>{if(e.target.id==='m')$('#m').classList.remove('on')});
 
-function setDark(on){document.body.classList.toggle('dark',on);$('#dk').textContent=on?'Light Mode':'Dark Mode';try{localStorage.setItem('wm_dark',on?'1':'0')}catch(e){}}
+function setDark(on){document.body.classList.toggle('dark',on);$('#dk').textContent=on?'☀ Light Mode':'🌙 Dark Mode';try{localStorage.setItem('wm_dark',on?'1':'0')}catch(e){}}
 $('#dk').onclick=()=>setDark(!document.body.classList.contains('dark'));
 try{setDark(localStorage.getItem('wm_dark')==='1')}catch(e){}
 render();

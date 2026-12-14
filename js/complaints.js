@@ -15,7 +15,7 @@ function openComplaints(){
   <td>${esc(c.type)}<small>${esc((c.details||'').slice(0,70))}${(c.details||'').length>70?'…':''}</small></td><td>${cBadge(c)}</td>
   <td style="white-space:nowrap"><button class="sm" title="Print" onclick="event.stopPropagation();printComplaint('${c.id}')">🖨</button> <button class="sm" title="Edit" onclick="event.stopPropagation();openComplaintForm('${c.id}')">✎</button> <button class="sm d" title="Delete" onclick="event.stopPropagation();delComplaint('${c.id}')">🗑</button></td></tr>`).join('');
  $('#mb').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>📝 Complaints</h2><span style="color:var(--mu)">${C.length} total · ${C.filter(c=>c.status!=='Resolved').length} pending</span></div><button class="np" onclick="closeM()">✕</button></div>
- <div class="row np" style="margin:14px 0"><button class="p" onclick="openComplaintForm()">New Complaint</button><button class="g" onclick="printComplaintList()">Print List</button></div>
+ <div class="row np" style="margin:14px 0"><button class="p" onclick="openComplaintForm()">＋ New Complaint</button><button class="g" onclick="printComplaintList()">🖨 Print List</button></div>
  <div class="ctw"><table class="ct"><thead><tr><th>No.</th><th>Date</th><th>Name / Address</th><th>Complaint</th><th>Status</th><th></th></tr></thead>
  <tbody>${rows||'<tr><td colspan="6" class="empty">No complaints yet. Press “＋ New Complaint”.</td></tr>'}</tbody></table></div>`;
  $('#m').classList.add('on')}
@@ -28,7 +28,7 @@ function openComplaintForm(id){
  $('#mb').innerHTML=`<h2>${id?'Edit Complaint':'New Complaint'}</h2><p style="color:var(--mu);margin:4px 0 0">Name and the complaint details are required.</p>
  <div class="f">${I('name','1. Name')}${I('address','2. Address')}${I('contact','Contact Number (optional)')}${I('date','Date','date')}${S('type','3. Type of Complaint',CT)}${id?S('status','Status',['Pending','Resolved']):''}
  ${T('details','4. What is the issue / complaint?',6)}${id?T('action','Action taken (optional)',3):''}</div>
- <div class="foot"><button onclick="${id?`viewComplaint('${id}')`:'openComplaints()'}">Cancel</button><button class="p" onclick="saveComplaint('${id||''}')">Save</button></div>`;
+ <div class="foot"><button onclick="${id?`viewComplaint('${id}')`:'openComplaints()'}">Cancel</button><button class="p" onclick="saveComplaint('${id||''}')">💾 Save</button></div>`;
  $('#m').classList.add('on');$('#c_name').focus()}
 
 function saveComplaint(id){const g=k=>{const e=$('#c_'+k);return e?e.value.trim():''};
@@ -44,7 +44,7 @@ function viewComplaint(id){const c=C.find(x=>x.id===id);if(!c)return openComplai
  <div class="grid"><div><label>Address</label><span>${esc(c.address)||'—'}</span></div><div><label>Contact Number</label><span>${esc(c.contact)||'—'}</span></div><div><label>Date</label><span>${fd(c.date)}</span></div><div><label>Type of Complaint</label><span>${esc(c.type)}</span></div></div>
  <div class="sec"><h3>Issue / Complaint</h3><div class="cdet">${esc(c.details)}</div></div>
  <div class="sec"><h3>Action Taken</h3><div class="cdet">${esc(c.action)||'—'}</div></div>
- <div class="foot np"><button onclick="openComplaints()">◀ Back to list</button><button class="${done?'o':'g'}" onclick="toggleComplaint('${c.id}')">${done?'↺ Back to Pending':'✔ Mark Resolved'}</button><button onclick="printComplaint('${c.id}')" title="One slip, 10.5 cm x 14.85 cm">Print 10.5×14.85 cm</button><button onclick="printComplaint('${c.id}',1)" title="4 slips on one A4 sheet">🖨 4 per A4</button><button class="p" onclick="openComplaintForm('${c.id}')">Edit</button><button class="d" onclick="delComplaint('${c.id}',1)">Delete</button></div>`;
+ <div class="foot np"><button onclick="openComplaints()">◀ Back to list</button><button class="${done?'o':'g'}" onclick="toggleComplaint('${c.id}')">${done?'↺ Back to Pending':'✔ Mark Resolved'}</button><button onclick="printComplaint('${c.id}')" title="One slip, 10.5 cm x 14.85 cm">🖨 Print 10.5×14.85 cm</button><button onclick="printComplaint('${c.id}',1)" title="4 slips on one A4 sheet">🖨 4 per A4</button><button class="p" onclick="openComplaintForm('${c.id}')">✎ Edit</button><button class="d" onclick="delComplaint('${c.id}',1)">🗑 Delete</button></div>`;
  $('#m').classList.add('on')}
 
 function toggleComplaint(id){const c=C.find(x=>x.id===id);if(!c)return;c.status=c.status==='Resolved'?'Pending':'Resolved';saveC();viewComplaint(id)}
