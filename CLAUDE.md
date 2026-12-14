@@ -21,7 +21,7 @@ A static website: plain HTML, CSS and JavaScript, with Supabase for login. No bu
 | `inventory.html` | Inventory (Admin, Waterworks, Slaughterhouse, Cemetery) |
 | `accounts.html` | User accounts |
 
-JavaScript is in `js/`. Who can see what is set by `ROLES` at the top of `js/auth.js` (roles: admin, reader, maint). Record data is saved in each computer's browser; see `README.md`.
+JavaScript is in `js/`. Who can see what is set by `ROLES` at the top of `js/auth.js` (roles: admin, reader, maint). Record data is synced to Supabase by `js/supabase-sync.js`: each list is one row in the `app_data` table (`key` = list name, `value` = whole list), with a copy kept in each browser. See `README.md` ("Where the data is kept"). `app_data` is not yet protected by login: the sync uses only the public key. Read the README before changing the sync or the Supabase rules.
 
 ## Design: `css/theme.css`
 
@@ -34,7 +34,7 @@ JavaScript is in `js/`. Who can see what is set by `ROLES` at the top of `js/aut
 
 ## Privacy
 
-Backups and exports can contain residents' personal data. Never commit them (`.gitignore` already blocks the usual names). Don't add real subscriber data to the repo.
+Backups, exports and `app_data` contain residents' personal data. Never commit them (`.gitignore` already blocks the usual names). Don't add real subscriber data to the repo.
 
 ## Housekeeping
 
