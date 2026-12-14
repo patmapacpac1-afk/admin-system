@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-title Git Helper - SB Agenda Tracker
+title Git Helper - Mogpog Admin System
 cd /d "%~dp0"
 
 git --version >nul 2>&1
@@ -12,12 +12,18 @@ rem Keep this helper file out of uploads (local-only rule, never pushed).
 if not exist ".git\info" mkdir ".git\info"
 findstr /x /c:"GitHelper.bat" ".git\info\exclude" >nul 2>&1
 if errorlevel 1 echo GitHelper.bat>>".git\info\exclude"
+rem The rule above only works for files GitHub is not already keeping.
+rem Offer to stop uploading it, only when there are no other edits.
+call :check_dirty
+if "%DIRTY%"=="1" goto menu
+git ls-files --error-unmatch GitHelper.bat >nul 2>&1
+if not errorlevel 1 call :untrack_self
 
 :menu
 cls
 call :get_branch
 echo ==============================================================
-echo   GIT HELPER  -  SB Agenda Tracker
+echo   GIT HELPER  -  Mogpog Admin System
 echo ==============================================================
 echo   You are working on branch:  %BRANCH%
 if /i "%BRANCH%"=="main" echo   NOTE: main is the LIVE website. Be careful here.
@@ -144,8 +150,10 @@ echo.
 echo Step 1 of 3: saving your changes...
 git add -A
 if errorlevel 1 goto git_fail
-git commit -m "%MSG%"
+call :write_msg
+git commit -F "%TEMP%\githelper_msg.txt"
 if errorlevel 1 goto git_fail
+del "%TEMP%\githelper_msg.txt" >nul 2>&1
 echo.
 echo Step 2 of 3: getting any new work from GitHub...
 call :pull_if_tracking
@@ -551,6 +559,12 @@ findstr /l /b /c:"/" "%LIST%" >nul 2>&1
 if not errorlevel 1 goto apply_unsafe
 findstr /l /c:"../" "%LIST%" >nul 2>&1
 if not errorlevel 1 goto apply_unsafe
+findstr /l /c:"..\\" "%LIST%" >nul 2>&1
+if not errorlevel 1 goto apply_unsafe
+findstr /l /b /c:"\\" "%LIST%" >nul 2>&1
+if not errorlevel 1 goto apply_unsafe
+findstr /r /b /c:"[A-Za-z]:" "%LIST%" >nul 2>&1
+if not errorlevel 1 goto apply_unsafe
 findstr /l /e /c:"GitHelper.bat" "%LIST%" >nul 2>&1
 if not errorlevel 1 goto apply_self
 echo.
@@ -741,6 +755,35 @@ git config user.name "%GN%"
 git config user.email "%GE%"
 exit /b 0
 
+:write_msg
+rem Delayed expansion prints the note exactly as typed, symbols included.
+setlocal EnableDelayedExpansion
+>"%TEMP%\githelper_msg.txt" echo(!MSG!
+endlocal
+exit /b 0
+
+:untrack_self
+echo ************************************************************
+echo   GitHelper.bat is being uploaded to GitHub with your work,
+echo   so every change to this helper goes into the website's repo.
+echo.
+echo   Y = stop uploading it. Your copy here stays. Anyone else who
+echo       downloads that change loses their copy and needs it
+echo       sent to them again.
+echo   N = keep uploading it. This question will come back.
+echo ************************************************************
+choice /c YN /n /m "Stop uploading GitHelper.bat? (Y = yes, N = no): "
+if errorlevel 2 exit /b 0
+call :ensure_identity
+git rm --cached -q GitHelper.bat
+if errorlevel 1 exit /b 0
+git commit -q -m "Stop tracking GitHelper.bat (local helper)"
+if errorlevel 1 git reset -q -- GitHelper.bat >nul 2>&1
+echo.
+echo Done. Use option 2 to send this change to GitHub.
+pause
+exit /b 0
+
 :warn_index
 echo ************************************************************
 echo   HEADS UP: index.html is part of this upload.
@@ -767,8 +810,8 @@ pause
 exit /b 1
 
 :no_repo
-echo This file must sit inside the sb-agenda-tracker folder
-echo (the same folder that has index.html and app.js).
+echo This file must sit inside the admin-system folder
+echo (the same folder that has index.html and the css and js folders).
 echo Move it there, then double-click it again.
 pause
 exit /b 1
