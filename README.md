@@ -8,11 +8,13 @@ All data is saved in the browser of each computer. It is not stored in this repo
 
 ## Login and accounts
 
-Open `login.html`. The first time, it asks you to create the Admin account (shared by the 3 admin users). After that the Admin creates the other accounts in `accounts.html`.
+Login uses Supabase Auth. Open `login.html` and sign in with an email and password. There is no sign-up on the site: accounts are created only in the Supabase dashboard (Authentication > Users > Add user). Turn off "Allow new users to sign up" (Authentication > Sign In / Providers) so nobody can create their own account.
 
-- Admin: everything, including Accounts and the delete-approval notifications.
-- Meter Reader (5): Municipal Subscribers only, limited to the barangays assigned to that reader.
-- Maintenance (1): Water Meter Subscribers and Complaints only. Can mark Connected / Disconnected / Pending.
-- When a Meter Reader or Maintenance deletes a record, it is NOT deleted. The Admin gets a notification (🔔 top-left) and must confirm or reject it.
+- A user with no role set has full (Admin) access.
+- To limit a user, set `app_metadata` on them in Supabase (Authentication > Users > the user > Edit, or SQL):
+  - `{"role": "reader", "brgys": ["Barangay A", "Barangay B"]}` - Municipal Subscribers only, limited to those barangays.
+  - `{"role": "maint"}` - Water Meter Subscribers and Complaints only.
+  - `{"role": "admin"}` - everything.
+- When a reader or maintenance user deletes a record, it is NOT deleted. The Admin gets a notification (bell, top-left) and must confirm or reject it.
 
-Change role rules or account limits at the top of `js/auth.js` (`ROLES`, `LIMITS`).
+Role rules are at the top of `js/auth.js` (`ROLES`). The login only hides pages in the browser; to protect the data itself, add Row Level Security on the `app_data` table.

@@ -1,46 +1,55 @@
-/* Login, roles, barangay scope and delete-approval notifications.
+/* Login (Supabase Auth), roles, barangay scope and delete-approval notifications.
    Load AFTER supabase-sync.js and BEFORE the page's own scripts.
-   Roles: admin (everything) | reader (Municipal, only assigned barangays) | maint (Water Meter + Complaints only).
-   Edit ROLES / LIMITS below to change who may open what. */
+   Accounts are created ONLY in the Supabase dashboard (Authentication > Users). There is no sign-up here.
+   Role of a user = app_metadata.role in Supabase ("admin" | "reader" | "maint"). No role set = admin.
+   A reader's barangays = app_metadata.brgys (a list of names). Edit ROLES below to change who may open what. */
 (function () {
 'use strict';
-const UK='wm_users_v1', NK='wm_notifs_v1', SK='wm_session_v1', TTL=12*3600e3;
+const SB_URL='https://lnokpwsvctavfrtwexec.supabase.co', SB_KEY='sb_publishable_IVC4wI1uvtVrlw2LgvgI-Q_A1mqXYKB';  /* same project as supabase-sync.js; the publishable key is meant to be public */
+const SBK='sb-'+SB_URL.replace(/^https?:\/\//,'').split('.')[0]+'-auth-token';   /* where supabase-js keeps the session */
+const NK='wm_notifs_v1';
 const ROLES={
- admin:{label:'Admin',pages:['index','municipal','inventory','accounts'],home:'index.html'},
+ admin:{label:'Admin',pages:['index','municipal','inventory'],home:'index.html'},
  reader:{label:'Meter Reader',pages:['municipal'],home:'municipal.html',scoped:true,approval:true},
  maint:{label:'Maintenance',pages:['index'],home:'index.html',approval:true}
 };
-const LIMITS={admin:1,reader:5,maint:1};            /* how many accounts of each role may be created */
 const KINDS={subscriber:['wm_subscribers_v1','Water Meter subscriber'],complaint:['wm_complaints_v1','complaint'],municipal:['wm_municipal_v1','Municipal subscriber']};
 const PAGE=((location.pathname.split('/').pop()||'index.html').replace(/\.html$/,''))||'index';
 
 const rd=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
 const wr=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 const arr=k=>{const a=rd(k,[]);return Array.isArray(a)?a:[]};
-const users=()=>arr(UK), notifs=()=>arr(NK);
+const notifs=()=>arr(NK);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const nkB=s=>String(s||'').toUpperCase().replace(/\b(BRGY|BARANGAY|BGY)\b\.?/g,' ').replace(/\bIII\b/g,'3').replace(/\bII\b/g,'2').replace(/\bI\b/g,'1').replace(/[^A-Z0-9Ñ]+/g,'');
 
-/* ---------- passwords (PBKDF2 via the browser) ---------- */
-const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
-async function hashPw(pw,salt){
- if(!(window.crypto&&crypto.subtle))throw new Error('This connection is not secure. Open the site with https:// (or localhost).');
- const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(pw),'PBKDF2',false,['deriveBits']);
- return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:e.encode(salt),iterations:100000,hash:'SHA-256'},k,256))}
-const newSalt=()=>hex(crypto.getRandomValues(new Uint8Array(16)));
+/* ---------- Supabase Auth ---------- */
+let sb=null;
+try{if(window.supabase)sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{storageKey:SBK,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}})}catch(e){console.warn('[auth] could not start Supabase Auth',e)}
+const roleOf=u=>{const r=u&&u.app_metadata&&u.app_metadata.role;return ROLES[r]?r:'admin'};
+const toMe=u=>({id:u.id,username:u.email||u.id,name:(u.user_metadata&&(u.user_metadata.name||u.user_metadata.full_name))||String(u.email||'User').split('@')[0],role:roleOf(u),brgys:Array.isArray(u.app_metadata&&u.app_metadata.brgys)?u.app_metadata.brgys:[]});
+const saved=()=>{try{const s=JSON.parse(localStorage.getItem(SBK));return s&&s.user&&(s.access_token||s.refresh_token)?s:null}catch(e){return null}};
+const dropSession=()=>{try{localStorage.removeItem(SBK)}catch(e){}};
+const dead=e=>!!e&&((e.status>=400&&e.status<500&&e.status!==429)||e.name==='AuthSessionMissingError');
 
-/* ---------- session ---------- */
-const sess=rd(SK,null);
-let me=null;
-if(sess&&sess.exp>Date.now()){const u=users().find(x=>x.id===sess.uid&&x.active!==false&&ROLES[x.role]);if(u)me=u}
-function startSession(u){wr(SK,{uid:u.id,exp:Date.now()+TTL})}
-function logout(){try{localStorage.removeItem(SK)}catch(e){}location.replace('login.html')}
+/* The page is opened from the saved session straight away (no flash of the page for logged-out visitors);
+   verify() then asks Supabase whether that session is still good. */
+const sess=saved();
+const me=sess?toMe(sess.user):null;
+function verify(){
+ if(!sb)return Promise.resolve(!!me);
+ return sb.auth.getUser().then(r=>{if(r.error&&dead(r.error)){dropSession();return false}return true},()=>true)}   /* offline: keep going */
+async function logout(){
+ try{if(sb)await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,2500))])}catch(e){}   /* 'local' = only this browser, not everyone sharing the account */
+ dropSession();location.replace('login.html')}
 function bounce(to){try{window.stop()}catch(e){}document.documentElement.style.visibility='hidden';location.replace(to);throw new Error('auth: redirecting')}
 
 if(PAGE!=='login'){
  if(!me)bounce('login.html'+(PAGE==='index'?'':'?next='+encodeURIComponent(PAGE+'.html')));
  if(!ROLES[me.role].pages.includes(PAGE))bounce(ROLES[me.role].home);
+ verify().then(ok=>{if(!ok)location.replace('login.html')});
+ if(sb)sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'){dropSession();location.replace('login.html')}});
 }
 
 const role=me&&me.role, R=role&&ROLES[role];
@@ -120,14 +129,16 @@ if(me&&PAGE!=='login'){
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',buildUI);else buildUI()}
 
 window.AUTH={
- user:me,role,isAdmin,roles:ROLES,limits:LIMITS,kinds:KINDS,
+ user:me,role,isAdmin,roles:ROLES,kinds:KINDS,
  needsApproval:()=>!!(R&&R.approval),
- can:a=>isAdmin||!['import','backup','deleteAll','accounts'].includes(a),
+ can:a=>isAdmin||!['import','backup','deleteAll'].includes(a),
  brgyOK:inScope,
  scope:list=>(R&&R.scoped)?list.filter(r=>inScope(r.brgy)):list,
  normBrgy:nkB,requestDelete,logout,toast,esc,uid,
- /* used by login.html / accounts.html */
- users,saveUsers:a=>wr(UK,a),hashPw,newSalt,startSession,home:r=>ROLES[r].home,
+ /* used by login.html */
+ ready:!!sb,
+ signIn:(email,password)=>sb.auth.signInWithPassword({email,password}),
+ verify,roleOf,home:r=>ROLES[r].home,
  notifs,pending
 };
 })();

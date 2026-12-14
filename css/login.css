@@ -1,0 +1,29 @@
+/* Login page only. Self-contained on purpose: it does not load style.css / dashboard.css,
+   so no other page's rules can restyle it. */
+*{box-sizing:border-box}
+html,body{margin:0}
+body.loginpg{
+  --ink:#1f2347;--mu:#6b7194;--bd:#e2e4f2;--pri:#6d4bf0;--pri2:#5a3be0;--card:#fff;--field:#fff;--err-bg:#fee2e2;--err:#991b1b;
+  min-height:100vh;display:grid;place-items:center;padding:20px;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);
+  background:linear-gradient(135deg,#2b2560,#6d4bf0 60%,#14b8c4);
+}
+body.loginpg.dark{--ink:#eef0ff;--mu:#a4a9d4;--bd:#3d4280;--card:#23264a;--field:#2c3060;--err-bg:#4c1d1d;--err:#fecaca}
+.lcard{width:100%;max-width:400px;background:var(--card);border-radius:26px;padding:32px 28px 26px;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+.lhead{text-align:center;margin-bottom:22px}
+.llogo{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:20px;background:linear-gradient(135deg,#7c5cf0,#14b8c4);font-size:32px;margin-bottom:10px}
+.lhead h1{margin:0;font-size:21px;line-height:1.25}
+.lhead p{margin:6px 0 0;color:var(--mu);font-size:13px}
+.lcard form[hidden]{display:none}
+.lcard label{display:block;margin:14px 0 6px;font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--mu)}
+.lcard input{width:100%;padding:12px 13px;font:inherit;font-size:15px;color:var(--ink);background:var(--field);border:1px solid var(--bd);border-radius:12px;outline:none}
+.lcard input:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(109,75,240,.2)}
+.lpw{position:relative}
+.lpw input{padding-right:64px}
+.lpw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:6px 10px;font:inherit;font-size:12px;font-weight:700;color:var(--pri);background:none;border:0;border-radius:8px;cursor:pointer}
+.lpw button:hover{background:rgba(109,75,240,.12)}
+.lerr{display:none;margin-top:14px;padding:10px 12px;border-radius:10px;background:var(--err-bg);color:var(--err);font-size:13px;font-weight:600}
+.lgo{width:100%;margin-top:20px;padding:13px;font:inherit;font-size:15px;font-weight:700;color:#fff;background:var(--pri);border:0;border-radius:12px;cursor:pointer}
+.lgo:hover{background:var(--pri2)}
+.lgo:disabled{opacity:.65;cursor:wait}
+.lnote{margin:16px 0 0;text-align:center;font-size:12px;color:var(--mu)}

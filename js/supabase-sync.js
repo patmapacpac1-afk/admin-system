@@ -2,7 +2,7 @@
   const URL = 'https://lnokpwsvctavfrtwexec.supabase.co';
   const KEY = 'sb_publishable_IVC4wI1uvtVrlw2LgvgI-Q_A1mqXYKB';
   const KEYS = ['wm_subscribers_v1','wm_municipal_v1','wm_complaints_v1',
-                'wm_cards_v1','wm_tariff_v1','wm_inventory_v1','wm_users_v1','wm_notifs_v1'];
+                'wm_cards_v1','wm_tariff_v1','wm_inventory_v1','wm_notifs_v1'];
 
   // New-style publishable keys are NOT JWTs, so send them as "apikey" only
   // (sending them as "Authorization: Bearer ..." makes Supabase reject the request).
@@ -118,7 +118,7 @@
 
   /* ---------- 3) live feed from other devices ---------- */
   try {
-    window.supabase.createClient(URL, KEY)
+    window.supabase.createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } })   // live feed only; login is handled in auth.js
       .channel('app_data_live')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'app_data' }, p => {
         const r = p.new;
