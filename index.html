@@ -20,33 +20,33 @@
   <div class="brand"><img src="img/mogpog-seal.png" alt="Seal of the Municipality of Mogpog"><div><b>Water Meter</b><small>Subscriber System</small></div></div>
 
   <div class="nav-t">Menu</div>
-  <button class="nv on" data-roles="admin" onclick="scrollTo({top:0,behavior:'smooth'})">📊 Dashboard</button>
-  <button class="nv" onclick="document.getElementById('subs').scrollIntoView({behavior:'smooth'})">👥 Subscribers</button>
-  <button class="nv" data-roles="admin" onclick="location.href='municipal.html'">🏘 Municipal Subscribers</button>
-  <button class="nv" data-roles="admin" onclick="location.href='inventory.html'">📦 Inventory</button>
-  <button class="nv" data-roles="admin" id="bTrk" onclick="openTracker('')">🔴 Not in Municipal <span class="cnt" id="trkN"></span></button>
+  <button class="nv on" data-roles="admin" onclick="scrollTo({top:0,behavior:'smooth'})">Dashboard</button>
+  <button class="nv" onclick="document.getElementById('subs').scrollIntoView({behavior:'smooth'})">Subscribers</button>
+  <button class="nv" data-roles="admin" onclick="location.href='municipal.html'">Municipal Subscribers</button>
+  <button class="nv" data-roles="admin" onclick="location.href='inventory.html'">Inventory</button>
+  <button class="nv" data-roles="admin" id="bTrk" onclick="openTracker('')">Not in Municipal <span class="cnt" id="trkN"></span></button>
 
   <div class="nav-t">Manage</div>
-  <button class="nv" onclick="openForm()">＋ Add Information</button>
-  <button class="nv" onclick="openComplaints()">📝 Complaints</button>
+  <button class="nv" onclick="openForm()">Add Information</button>
+  <button class="nv" onclick="openComplaints()">Complaints</button>
 
   <div class="nav-t">Print</div>
-  <button class="nv" onclick="printList(true)">🖨 Print All Info</button>
-  <button class="nv" onclick="printList(false)">🖨 Print Filtered</button>
+  <button class="nv" onclick="printList(true)">Print All Info</button>
+  <button class="nv" onclick="printList(false)">Print Filtered</button>
 
   <div class="nav-t" data-roles="admin">Data</div>
-  <button class="nv" data-roles="admin" onclick="exportJSON()">⬇ Backup (JSON)</button>
-  <button class="nv" data-roles="admin" onclick="fullBackup()">💾 Full Backup (All Data)</button>
-  <button class="nv" data-roles="admin" onclick="$('#rst').click()">♻ Restore Full Backup</button>
+  <button class="nv" data-roles="admin" onclick="exportJSON()">Backup (JSON)</button>
+  <button class="nv" data-roles="admin" onclick="fullBackup()">Full Backup (All Data)</button>
+  <button class="nv" data-roles="admin" onclick="$('#rst').click()">Restore Full Backup</button>
   <input type="file" id="rst" accept=".json" hidden onchange="restoreFull(this)">
-  <button class="nv" data-roles="admin" onclick="exportExcel(true)">⬇ Excel (All)</button>
-  <button class="nv" data-roles="admin" onclick="exportExcel(false)">⬇ Excel (Filtered)</button>
-  <button class="nv" data-roles="admin" onclick="$('#imp').click()">⬆ Import (JSON / CSV)</button>
+  <button class="nv" data-roles="admin" onclick="exportExcel(true)">Excel (All)</button>
+  <button class="nv" data-roles="admin" onclick="exportExcel(false)">Excel (Filtered)</button>
+  <button class="nv" data-roles="admin" onclick="$('#imp').click()">Import (JSON / CSV)</button>
   <input type="file" id="imp" accept=".json,.csv" hidden onchange="importFile(this)">
 
   <div class="nav-t">System</div>
-  <button class="nv" id="dk" onclick="toggleDark()">🌙 Dark Mode</button>
-  <button class="nv del" data-roles="admin" onclick="deleteAll()">🗑 Delete All Data</button>
+  <button class="nv" id="dk" onclick="toggleDark()">Dark Mode</button>
+  <button class="nv del" data-roles="admin" onclick="deleteAll()">Delete All Data</button>
 
   <div class="side-foot">Office of the Administrator<br>Waterworks</div>
  </aside>
@@ -77,7 +77,7 @@
      <input id="q" placeholder="🔍 Search name, address, location, receipt, meter no..." oninput="q=this.value;pg=1;render()">
 
      <select id="fs" onchange="fs=this.value;pg=1;render()"></select>
-     <button class="d" onclick="clearF()">✕ Clear Filters</button>
+     <button class="d" onclick="clearF()">Clear Filters</button>
     </div>
     <div class="tw"><table>
      <thead><tr><th>#</th><th>Name<button class="fb" data-k="name" onclick="openCF(event,'name')">▾</button></th><th>Address<button class="fb" data-k="address" onclick="openCF(event,'address')">▾</button></th><th>Contact No.<button class="fb" data-k="contact" onclick="openCF(event,'contact')">▾</button></th><th>Location<button class="fb" data-k="location" onclick="openCF(event,'location')">▾</button></th><th>Receipt No.<button class="fb" data-k="receipt" onclick="openCF(event,'receipt')">▾</button></th><th>Date Paid<button class="fb" data-k="date" onclick="openCF(event,'date')">▾</button></th><th>Meter #<button class="fb" data-k="meter" onclick="openCF(event,'meter')">▾</button></th><th>Purpose<button class="fb" data-k="purpose" onclick="openCF(event,'purpose')">▾</button></th><th>Amount<button class="fb" data-k="amount" onclick="openCF(event,'amount')">▾</button></th><th>Days Passed</th><th>Status<button class="fb" data-k="status" onclick="openCF(event,'status')">▾</button></th><th>Actions</th></tr></thead>

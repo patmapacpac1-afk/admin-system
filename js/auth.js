@@ -94,7 +94,7 @@ function card(n,admin){
  const who=admin?`<b>${esc(n.byName||n.by)}</b> <small>(${esc((ROLES[n.role]||{}).label||n.role)})</small> wants to delete a ${esc(KINDS[n.kind]?KINDS[n.kind][1]:n.kind)}`:`Delete request: ${esc(KINDS[n.kind]?KINDS[n.kind][1]:n.kind)}`;
  const st=n.status==='pending'?'<span class="nbd p">⏳ Waiting</span>':n.status==='approved'?'<span class="nbd a">✔ Deleted</span>':'<span class="nbd r">✖ Kept</span>';
  return `<div class="nc"><div class="nct">${who}${st}</div><div class="ncl">${esc(n.label)}</div>${n.detail?`<small>${esc(n.detail)}</small>`:''}<small>${ago(n.at)}${n.decidedAt?' · decided '+ago(n.decidedAt):''}</small>
- ${admin&&n.status==='pending'?`<div class="row"><button class="d" data-no="${n.id}">✔ Confirm delete</button><button data-keep="${n.id}">✖ Don't delete</button></div>`:''}</div>`}
+ ${admin&&n.status==='pending'?`<div class="row"><button class="d" data-no="${n.id}">Confirm delete</button><button data-keep="${n.id}">Don't delete</button></div>`:''}</div>`}
 
 function panel(open){
  let p=document.getElementById('authPanel');

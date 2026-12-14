@@ -80,7 +80,7 @@ function dashboard(){
  $('#dash').innerHTML=`<div class="ph2"><div><h3>Inventory Dashboard</h3><small>Total items of every office · click an office to open its list</small></div></div>
  <div class="idash">
   <div class="idn"><svg class="donut" viewBox="0 0 200 200"><circle cx="100" cy="100" r="${R}" fill="none" style="stroke:var(--bg)" stroke-width="22"/>${seg}<text class="big" x="100" y="106" text-anchor="middle">${T.toLocaleString()}</text><text class="sm2" x="100" y="126" text-anchor="middle">Total Items</text></svg></div>
-  <div class="idb">${C.map(x=>`<div class="br click" data-o="${x.k}"><div class="t"><span>${x.i} ${esc(x.n)}</span><b>${x.c.toLocaleString()} item${x.c==1?'':'s'}${x.out?' · <span style="color:#dc2626">'+x.out+' out of stock</span>':''}</b></div><div class="tr"><i style="width:${x.c/mx*100}%;background:${OCOL[x.k]}"></i></div></div>${x.g.length?`<div class="gp">⚠ Item No. <b>${gtxt(x.g)}</b> ${x.g.length==1?'is':'are'} not in the list (highest No. is ${x.mx}). <button class="sm p" data-fill="${x.k}">＋ Add No. ${x.g[0]}</button></div>`:''}`).join('')}</div>
+  <div class="idb">${C.map(x=>`<div class="br click" data-o="${x.k}"><div class="t"><span>${x.i} ${esc(x.n)}</span><b>${x.c.toLocaleString()} item${x.c==1?'':'s'}${x.out?' · <span style="color:#dc2626">'+x.out+' out of stock</span>':''}</b></div><div class="tr"><i style="width:${x.c/mx*100}%;background:${OCOL[x.k]}"></i></div></div>${x.g.length?`<div class="gp">⚠ Item No. <b>${gtxt(x.g)}</b> ${x.g.length==1?'is':'are'} not in the list (highest No. is ${x.mx}). <button class="sm p" data-fill="${x.k}">Add No. ${x.g[0]}</button></div>`:''}`).join('')}</div>
   <div class="ids"><div><small>Total Items (all offices)</small><b>${T.toLocaleString()}</b></div><div><small>Offices with items</small><b>${C.filter(x=>x.c).length} of ${C.length}</b></div><div><small>Skipped Item Nos.</small><b style="color:${C.some(x=>x.g.length)?'#d97706':'inherit'}">${C.reduce((a,x)=>a+x.g.length,0)}</b></div><div><small>Out of stock (0)</small><b style="color:${OUT?'#dc2626':'inherit'}">${OUT}</b></div></div>
  </div>`}
 
@@ -98,7 +98,7 @@ function form(id,pre,fill){
   <div><label>Quantity</label><input id="f_qty" type="number" step="any" min="0" value="${esc(r.qty)}"></div>
   <div><label>Remarks (optional: condition, location, serial no.)</label><input id="f_rem" value="${esc(r.remarks)}"></div>
  </div>
- <div class="foot"><button id="mx2">Cancel</button>${id?'':`<button id="fsave2" data-id="">💾 Save &amp; Add Another</button>`}<button class="p" id="fsave" data-id="${id||''}">💾 Save</button></div>`);
+ <div class="foot"><button id="mx2">Cancel</button>${id?'':`<button id="fsave2" data-id="">Save &amp; Add Another</button>`}<button class="p" id="fsave" data-id="${id||''}">Save</button></div>`);
  $('#f_desc').focus()}
 function saveForm(id,again){
  const g=k=>$('#f_'+k).value.trim();
@@ -165,7 +165,7 @@ function printOne(){if(!items().length)return toast('Nothing to print','#dc2626'
 function printAll(){$('#pa').innerHTML=OFFS.filter(o=>INV[o[0]].length).map(o=>sheet(o[0])).join('');if(!$('#pa').innerHTML)return toast('Nothing to print','#dc2626');window.print()}
 
 /* ---------------- dark mode ---------------- */
-function setDark(on){document.body.classList.toggle('dark',on);$('#dk').textContent=on?'☀ Light Mode':'🌙 Dark Mode';try{localStorage.setItem('wm_dark',on?'1':'0')}catch(e){}}
+function setDark(on){document.body.classList.toggle('dark',on);$('#dk').textContent=on?'Light Mode':'Dark Mode';try{localStorage.setItem('wm_dark',on?'1':'0')}catch(e){}}
 try{setDark(localStorage.getItem('wm_dark')==='1')}catch(e){}
 
 /* ---------------- wiring ---------------- */
