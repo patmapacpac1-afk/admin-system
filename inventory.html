@@ -19,30 +19,30 @@
   <div class="brand"><img src="img/mogpog-seal.png" alt="Seal of the Municipality of Mogpog"><div><b>Inventory</b><small>Equipment &amp; Supplies</small></div></div>
 
   <div class="nav-t">System</div>
-  <button class="nv" onclick="location.href='index.html'">💧 Water Meter Subscribers</button>
-  <button class="nv" onclick="location.href='municipal.html'">🏘 Municipal Subscribers</button>
-  <button class="nv on" onclick="scrollTo({top:0,behavior:'smooth'})">📦 Inventory</button>
+  <button class="nv" onclick="location.href='index.html'">Water Meter Subscribers</button>
+  <button class="nv" onclick="location.href='municipal.html'">Municipal Subscribers</button>
+  <button class="nv on" onclick="scrollTo({top:0,behavior:'smooth'})">Inventory</button>
 
   <div class="nav-t">Manage</div>
-  <button class="nv" id="bAdd">＋ Add Item</button>
-  <button class="nv" id="bList" onclick="document.getElementById('subs').scrollIntoView({behavior:'smooth'})">📋 Item List</button>
+  <button class="nv" id="bAdd">Add Item</button>
+  <button class="nv" id="bList" onclick="document.getElementById('subs').scrollIntoView({behavior:'smooth'})">Item List</button>
 
   <div class="nav-t">Print</div>
-  <button class="nv" id="bPrint">🖨 Print This Office</button>
-  <button class="nv" id="bPrintAll">🖨 Print All Offices</button>
+  <button class="nv" id="bPrint">Print This Office</button>
+  <button class="nv" id="bPrintAll">Print All Offices</button>
 
   <div class="nav-t">Data</div>
-  <button class="nv" id="bImp">⬆ Import CSV (this office)</button>
-  <button class="nv" id="bCsv">⬇ Export CSV (this office)</button>
-  <button class="nv" id="bTpl">📄 Download CSV Template</button>
-  <button class="nv" id="bJson">💾 Backup (JSON)</button>
-  <button class="nv" id="bRst">♻ Restore Backup</button>
+  <button class="nv" id="bImp">Import CSV (this office)</button>
+  <button class="nv" id="bCsv">Export CSV (this office)</button>
+  <button class="nv" id="bTpl">Download CSV Template</button>
+  <button class="nv" id="bJson">Backup (JSON)</button>
+  <button class="nv" id="bRst">Restore Backup</button>
   <input type="file" id="imp" accept=".csv" hidden>
   <input type="file" id="rst" accept=".json" hidden>
 
   <div class="nav-t">System</div>
-  <button class="nv" id="dk">🌙 Dark Mode</button>
-  <button class="nv del" id="bDel">🗑 Delete All (this office)</button>
+  <button class="nv" id="dk">Dark Mode</button>
+  <button class="nv del" id="bDel">Delete All (this office)</button>
 
   <div class="side-foot">Office of the Administrator<br>Inventory System</div>
  </aside>
@@ -59,12 +59,12 @@
    <div class="panel" id="dash"></div>
 
    <div class="panel" id="subs">
-    <div class="ph2"><div><h3 id="oname"></h3><small id="osub"></small></div><div class="row"><button class="p" id="bAdd2">＋ Add Item</button></div></div>
+    <div class="ph2"><div><h3 id="oname"></h3><small id="osub"></small></div><div class="row"><button class="p" id="bAdd2">Add Item</button></div></div>
     <div class="filters">
      <input class="wide" id="q" placeholder="🔍 Search item no., description, unit, remarks...">
      <select id="fu"></select>
      <select id="fk"><option value="all">Stock: All</option><option value="out">Out of stock (0)</option><option value="in">In stock</option></select>
-     <button class="d" id="bClr">✕ Clear Filters</button>
+     <button class="d" id="bClr">Clear Filters</button>
     </div>
     <div class="tw2"><table class="mt it">
      <thead><tr><th data-s="no">Item No.<span></span></th><th data-s="desc">Description<span></span></th><th data-s="unit">Unit<span></span></th><th data-s="qty" class="num">Quantity<span></span></th><th>Remarks</th><th>Actions</th></tr></thead>

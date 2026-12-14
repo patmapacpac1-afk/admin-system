@@ -1,10 +1,10 @@
 /* LGU Mogpog theme. Load LAST. Screen only, so printed forms stay as before. */
-@import url('https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800&family=Zilla+Slab:wght@600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800&display=swap');
 @media screen{
 :root,body{--maroon:#772f37;--deep:#4f1d23;--gold:#ab8258;--sand:#e7ceaf;--navy:#4f1d23;--blue:#772f37;--aqua:#ab8258;--pur:#772f37;--bg:#f8f3e8;--sf:#fffdf8;--tx:#2b1d1a;--mu:#6e5a50;--bd:#e8dcc8}
 body.dark{--pur:#e7ceaf;--bg:#181010;--sf:#241819;--tx:#f6ece0;--mu:#bda99c;--bd:#46302f}
 body,body.loginpg{font-family:'Public Sans','Segoe UI',system-ui,sans-serif}
-h1,h2,h3,.brand b{font-family:'Zilla Slab',Georgia,serif}
+h1,h2,h3,.brand b{font-family:'Public Sans','Segoe UI',sans-serif}
 button{min-height:44px;background:#f1e6d3;color:var(--deep)}
 .sm,.fb,.mm,.qb,.tabs a,.rct button{min-height:0}
 .sm{min-height:36px}
@@ -62,11 +62,22 @@ body.loginpg .lcard{border-top:8px solid var(--gold);border-radius:16px}
 body.loginpg .llogo{width:96px;height:96px;background:none}
 .llogo img{width:96px;height:96px;border-radius:50%}
 
-@media(max-width:900px){
- .side{display:grid;grid-template-columns:1fr 1fr;align-items:stretch}
- .side .brand,.side .ub,.side .nav-t{grid-column:1/-1}
- .side .nav-t{display:block;margin:8px 8px 0}
- .side [hidden]{display:none}
-}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media screen{
+/* angular, flat */
+*:not(img):not(#ubN){border-radius:3px!important}
+.chip,.panel,.box,#cf,.side,body.dark .side,body.loginpg .lcard,html body main .stats .stat{box-shadow:0 1px 3px rgba(43,16,19,.12)}
+button:hover,.off:hover{transform:none}
+body.loginpg{background:#4f1d23}
+.side{border-top-width:4px}
+.side .nv{font-weight:600;letter-spacing:.1px}
+.side .nv.on{border-left:4px solid var(--gold)}
+header{border-bottom:2px solid var(--gold)}
+header h1,body.dark header h1{font-size:24px;font-weight:800}
+th{font-size:11.5px;letter-spacing:.8px}
+html body main .stats .stat{grid-template-columns:1fr;border-top-width:3px}
+html body main .stats .stat::before{display:none}
+html body main .stats .stat b,html body main .stats .stat span{grid-column:1}
+.off i{display:none}.off{grid-template-columns:1fr}
+}

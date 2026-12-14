@@ -35,7 +35,7 @@ const fl=s=>Object.keys(CF).every(k=>CF[k].has(colV(s,k)));
 const uniq=k=>[...new Set(D.map(s=>colV(s,k)))].sort((a,b)=>cmp(k,a,b));
 function openCF(e,k){e.stopPropagation();closeCF();cfKey=k;cfTmp=new Set(CF[k]||uniq(k));
  const b=e.currentTarget.getBoundingClientRect(),c=$('#cf');c.style.display='block';c.style.top=(b.bottom+6)+'px';c.style.left=Math.max(8,Math.min(b.left,innerWidth-280))+'px';
- c.innerHTML=`<div class="row" style="gap:6px"><button class="sm" onclick="sortBy('${k}',1)">↑ Sort A→Z</button><button class="sm" onclick="sortBy('${k}',-1)">↓ Sort Z→A</button></div>
+ c.innerHTML=`<div class="row" style="gap:6px"><button class="sm" onclick="sortBy('${k}',1)">Sort A→Z</button><button class="sm" onclick="sortBy('${k}',-1)">Sort Z→A</button></div>
  <input id="cfq" placeholder="Search..." oninput="cfList()"><div id="cfl"></div>
  <div class="row" style="justify-content:flex-end"><button class="sm" onclick="closeCF()">Cancel</button><button class="sm p" onclick="applyCF()">OK</button></div>`;cfList();$('#cfq').focus()}
 function cfVis(){const t=L($('#cfq').value);return uniq(cfKey).filter(v=>L(colLabel(cfKey,v)).includes(t))}
@@ -89,16 +89,16 @@ function view(id){cur=D.find(s=>s.id===id);if(!cur)return;const s=cur,i=ST.index
   <div><label>Date Paid</label><span>${fd(s.date)}</span></div><div><label>Water Meter No.</label><span>${esc(s.meter)||'—'}</span></div>
   <div><label>Amount</label><span>${peso(s.amount)}</span></div><div><label>Days Passed</label><span>${dayBadge(s)}</span></div></div>
  <div class="sec np"><h3>🔧 Plumber Update</h3><div class="row">
-  <button class="g" onclick="setSt(1)">✔ Mark Already Connected</button><button class="d" onclick="setSt(2)">✖ Mark Already Disconnected</button><button class="o" onclick="setSt(0)">↺ Back to Pending</button></div></div>
+  <button class="g" onclick="setSt(1)">Mark Already Connected</button><button class="d" onclick="setSt(2)">Mark Already Disconnected</button><button class="o" onclick="setSt(0)">Back to Pending</button></div></div>
  <div class="sec"><h3>📍 Geotag / Location</h3><div class="np" style="margin-bottom:12px"><label class="row"><span class="badge b-con" style="cursor:pointer;padding:10px 16px;font-size:14px">📍 Upload Picture with Geotag</span><input type="file" accept="image/*" hidden onchange="addGeoPhoto(this)"></label><small style="color:var(--mu)">The location is read from the photo automatically.</small></div>
   <div class="row np"><input type="text" id="geo" value="${esc(s.geo)}" placeholder="Latitude, Longitude  (or paste a Google Maps link)">
   <button class="p" onclick="saveGeo()">Save</button></div>
-  <div class="row" style="margin-top:8px">${s.geo?`${s.geoPhoto?`<img src="${s.geoPhoto}" title="Click to open in Google Maps" onclick="maps('${s.id}')" style="width:90px;height:70px;object-fit:cover;border-radius:10px;cursor:pointer">`:''}<button class="g" onclick="maps('${s.id}')">🗺 Open in Google Maps</button><a href="#" onclick="maps('${s.id}');return false" style="font-weight:600">${esc(s.geo)}</a>`:'<span style="color:var(--mu)">No geotag yet. Save coordinates or upload a geotagged photo.</span>'}</div></div>
+  <div class="row" style="margin-top:8px">${s.geo?`${s.geoPhoto?`<img src="${s.geoPhoto}" title="Click to open in Google Maps" onclick="maps('${s.id}')" style="width:90px;height:70px;object-fit:cover;border-radius:10px;cursor:pointer">`:''}<button class="g" onclick="maps('${s.id}')">Open in Google Maps</button><a href="#" onclick="maps('${s.id}');return false" style="font-weight:600">${esc(s.geo)}</a>`:'<span style="color:var(--mu)">No geotag yet. Save coordinates or upload a geotagged photo.</span>'}</div></div>
  <div class="sec"><h3>📷 Photos</h3>
   <div class="np"><label class="row"><span class="badge d-ok" style="cursor:pointer;padding:9px 14px">⬆ Upload Picture</span><input type="file" accept="image/*" multiple hidden onchange="addPhotos(this)"></label>
   <small style="color:var(--mu)">Regular pictures only. No location is read from these.</small></div>
   <div class="gal">${s.photos.map((p,k)=>`<div><img src="${p}" onclick="window.open(this.src)"><b class="np" onclick="rmPhoto(${k})">×</b></div>`).join('')}</div></div>
- <div class="foot np"><button onclick="printOne()">🖨 Print Record</button><button class="p" onclick="openForm('${s.id}')">✎ Edit</button><button class="d" onclick="del('${s.id}')">🗑 Delete</button></div>`;
+ <div class="foot np"><button onclick="printOne()">Print Record</button><button class="p" onclick="openForm('${s.id}')">Edit</button><button class="d" onclick="del('${s.id}')">Delete</button></div>`;
  $('#m').classList.add('on')}
 function closeM(){$('#m').classList.remove('on');cur=null}
 $('#m').addEventListener('mousedown',e=>{if(e.target.id==='m')closeM()});
@@ -141,7 +141,7 @@ function openForm(id){const s=id?D.find(x=>x.id===id):{name:'',address:'',contac
  const I=(k,l,t='text')=>`<div><label>${l}</label><input type="${t}" id="f_${k}" value="${esc(s[k])}" ${t=='number'?'step="0.01"':''}></div>`;
  const S=(k,l,o)=>`<div><label>${l}</label><select id="f_${k}">${o.map(x=>`<option ${x==s[k]?'selected':''}>${x}</option>`).join('')}</select></div>`;
  $('#mb').innerHTML=`<h2>${id?'Edit Information':'Add Information'}</h2><p style="color:var(--mu);margin:4px 0 0">${id?'Update the subscriber details below.':'Fill in the subscriber details below. Only the name is required.'}</p><div class="f">${I('name','1. Subscriber’s Name')}${I('address','2. Address')}${I('location','3. Location (where the water meter will be installed)')}${I('receipt','4. Receipt No.')}${I('date','5. Date Paid','date')}${I('meter','6. Meter No.')}${S('purpose','7. Purpose',PUR)}${I('amount','8. Amount (₱)','number')}${I('contact','Contact Number (optional)')}${id?S('status','Status',ST):''}</div>
- <div class="foot"><button onclick="${id?`view('${id}')`:'closeM()'}">Cancel</button><button class="p" onclick="saveForm('${id||''}')">💾 Save</button></div>`;
+ <div class="foot"><button onclick="${id?`view('${id}')`:'closeM()'}">Cancel</button><button class="p" onclick="saveForm('${id||''}')">Save</button></div>`;
  $('#m').classList.add('on')}
 function saveForm(id){const g=k=>$('#f_'+k).value.trim();if(!g('name'))return toast('Name is required','#dc2626');
  let s=id?D.find(x=>x.id===id):mk(['','','','','','','',0,0]);if(!id)D.unshift(s);
@@ -233,7 +233,7 @@ function deleteAll(){
  toast('All data deleted. A backup file was saved.','#dc2626')}
 
 /* ---------- dark mode ---------- */
-function setDark(on){document.body.classList.toggle('dark',on);const b=$('#dk');if(b)b.textContent=on?'☀ Light Mode':'🌙 Dark Mode';try{localStorage.setItem('wm_dark',on?'1':'0')}catch(e){}}
+function setDark(on){document.body.classList.toggle('dark',on);const b=$('#dk');if(b)b.textContent=on?'Light Mode':'Dark Mode';try{localStorage.setItem('wm_dark',on?'1':'0')}catch(e){}}
 function toggleDark(){setDark(!document.body.classList.contains('dark'))}
 try{setDark(localStorage.getItem('wm_dark')==='1')}catch(e){}
 

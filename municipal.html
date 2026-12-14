@@ -59,26 +59,26 @@ body.dark .bal.r{color:#fca5a5}
   <div class="brand"><img src="img/mogpog-seal.png" alt="Seal of the Municipality of Mogpog"><div><b>Municipal</b><small>Water Subscribers</small></div></div>
 
   <div class="nav-t">Menu</div>
-  <button class="nv" data-roles="admin" onclick="location.href='index.html'">← Water Meter Subscribers</button>
-  <button class="nv on" onclick="scrollTo({top:0,behavior:'smooth'})">🏘 Municipal Subscribers</button>
-  <button class="nv" data-roles="admin" onclick="location.href='inventory.html'">📦 Inventory</button>
-  <button class="nv" onclick="document.getElementById('subs').scrollIntoView({behavior:'smooth'})">👥 Subscriber List</button>
+  <button class="nv" data-roles="admin" onclick="location.href='index.html'">Water Meter Subscribers</button>
+  <button class="nv on" onclick="scrollTo({top:0,behavior:'smooth'})">Municipal Subscribers</button>
+  <button class="nv" data-roles="admin" onclick="location.href='inventory.html'">Inventory</button>
+  <button class="nv" onclick="document.getElementById('subs').scrollIntoView({behavior:'smooth'})">Subscriber List</button>
 
   <div class="nav-t">Manage</div>
-  <button class="nv" id="bAdd">＋ Add Subscriber</button>
+  <button class="nv" id="bAdd">Add Subscriber</button>
 
   <div class="nav-t">Print</div>
-  <button class="nv" id="bPrint">🖨 Print Filtered List</button>
+  <button class="nv" id="bPrint">Print Filtered List</button>
 
   <div class="nav-t" data-roles="admin">Data</div>
-  <button class="nv" data-roles="admin" id="bImp">⬆ Import (Excel / CSV)</button>
-  <button class="nv" data-roles="admin" id="bCsv">⬇ Export CSV (Filtered)</button>
-  <button class="nv" data-roles="admin" id="bJson">⬇ Backup (JSON)</button>
+  <button class="nv" data-roles="admin" id="bImp">Import (Excel / CSV)</button>
+  <button class="nv" data-roles="admin" id="bCsv">Export CSV (Filtered)</button>
+  <button class="nv" data-roles="admin" id="bJson">Backup (JSON)</button>
   <input type="file" id="imp" accept=".xlsx,.csv,.json" hidden>
 
   <div class="nav-t">System</div>
-  <button class="nv" id="dk">🌙 Dark Mode</button>
-  <button class="nv del" data-roles="admin" id="bDel">🗑 Delete All Municipal Data</button>
+  <button class="nv" id="dk">Dark Mode</button>
+  <button class="nv del" data-roles="admin" id="bDel">Delete All Municipal Data</button>
 
   <div class="side-foot">Office of the Administrator<br>Waterworks</div>
  </aside>
@@ -111,7 +111,7 @@ body.dark .bal.r{color:#fca5a5}
      <select id="fq"><option value="all">Balance: All</option><option value="with">With remaining balance</option><option value="none">No balance</option></select>
      <input type="number" id="bmin" min="0" step="0.01" placeholder="Balance from ₱"><input type="number" id="bmax" min="0" step="0.01" placeholder="Balance up to ₱">
      <select id="so"><option value="file">Sort: List order</option><option value="name">Sort: Name A–Z</option><option value="brgy">Sort: Barangay</option><option value="bal">Sort: Balance – Highest to Lowest</option><option value="balAsc">Sort: Balance – Lowest to Highest</option></select>
-     <button class="d" id="bClr">✕ Clear Filters</button>
+     <button class="d" id="bClr">Clear Filters</button>
     </div>
     <div class="tw2"><table class="mt">
      <thead><tr><th>#</th><th>Barangay</th><th>Subscriber's Name</th><th>Type</th><th>Line Status</th><th>Water Meter</th><th>Disconnection</th><th>Last Payment</th><th class="num" id="thBal" title="Click to sort: highest → lowest → lowest → highest → list order">Remaining Balance<span id="balArrow"> ↕</span></th><th>Remarks</th><th>Actions</th></tr></thead>

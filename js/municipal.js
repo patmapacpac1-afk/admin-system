@@ -102,7 +102,7 @@ function table(){
 
 function render(){
  F=filtered();
- $('#hint').innerHTML=D.length?'':!AUTH.isAdmin?'<div class="hint"><h3>🏘 No subscribers found</h3><p>There are no municipal subscribers in your assigned barangays yet.</p></div>':`<div class="hint"><h3>🏘 No municipal subscribers yet</h3><p>Import your master list: open it in Excel and keep the sheet <b>WATER SUBSCRIBERS</b>, then save the file as <b>.xlsx</b> (or as CSV) and import it.</p><button class="p" onclick="document.getElementById('imp').click()">⬆ Import (Excel / CSV)</button></div>`;
+ $('#hint').innerHTML=D.length?'':!AUTH.isAdmin?'<div class="hint"><h3>🏘 No subscribers found</h3><p>There are no municipal subscribers in your assigned barangays yet.</p></div>':`<div class="hint"><h3>🏘 No municipal subscribers yet</h3><p>Import your master list: open it in Excel and keep the sheet <b>WATER SUBSCRIBERS</b>, then save the file as <b>.xlsx</b> (or as CSV) and import it.</p><button class="p" onclick="document.getElementById('imp').click()">Import (Excel / CSV)</button></div>`;
  stats();widgets();table();
  const t=$('#today');if(t)t.textContent=new Date().toLocaleDateString('en-PH',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}
 
@@ -114,7 +114,7 @@ function view(id){
  openM(`<div class="row" style="justify-content:space-between"><div><h2>${esc(r.name)}</h2><span style="color:var(--mu)">${esc(r.brgy)} · ${esc(r.type)||'—'}</span></div><button id="mx">✕</button></div>
  <div class="banner ${cls}">${esc(r.line)||'No line status'}${b>0?' · Remaining balance '+peso(b):''}</div>
  <div class="grid">${FIELDS.filter(f=>f[0]!=='name'&&f[0]!=='brgy').map(f=>{const k=f[0],v=k==='balance'?peso(r.balance):DATEKEYS.includes(k)?fd(r[k]):(r[k]||'—');return`<div><label>${f[1]}</label><span>${esc(v)}</span></div>`}).join('')}</div>
- <div class="foot"><button id="mx2">Close</button><button class="g" data-a="card" data-id="${r.id}">🧾 Register Card</button><button class="p" data-a="edit" data-id="${r.id}">✎ Edit</button><button class="d" data-a="del" data-id="${r.id}">🗑 Delete</button></div>`)}
+ <div class="foot"><button id="mx2">Close</button><button class="g" data-a="card" data-id="${r.id}">Register Card</button><button class="p" data-a="edit" data-id="${r.id}">Edit</button><button class="d" data-a="del" data-id="${r.id}">Delete</button></div>`)}
 
 function form(id){
  const r=id?D.find(x=>x.id===id):{balance:0};if(!r)return;
@@ -124,7 +124,7 @@ function form(id){
   return`<div><label>${f[1]}${k==='brgy'||k==='name'?' *':''}</label><input id="f_${k}" ${k==='balance'?'type="number" step="0.01"':'type="text"'}${l} value="${esc(v)}" ${DATEKEYS.includes(k)?'placeholder="YYYY-MM-DD"':''}></div>`};
  openM(`<h2>${id?'Edit Subscriber':'Add Subscriber'}</h2><p style="color:var(--mu);margin:4px 0 0">Fields marked * are required.</p>
  <div class="f">${FIELDS.map(inp).join('')}</div>${Object.keys(dl).map(k=>`<datalist id="dl_${k}">${dl[k].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`).join('')}
- <div class="foot"><button id="mx2">Cancel</button><button class="p" id="fsave" data-id="${id||''}">💾 Save</button></div>`);
+ <div class="foot"><button id="mx2">Cancel</button><button class="p" id="fsave" data-id="${id||''}">Save</button></div>`);
  $('#f_brgy').focus()}
 function saveForm(id){
  const g=k=>{const e=$('#f_'+k);return e?e.value.trim():''};
@@ -224,7 +224,7 @@ function printList(){
  window.print()}
 
 /* ---------------- dark mode (same switch as the Water Meter page) ---------------- */
-function setDark(on){document.body.classList.toggle('dark',on);$('#dk').textContent=on?'☀ Light Mode':'🌙 Dark Mode';try{localStorage.setItem('wm_dark',on?'1':'0')}catch(e){}}
+function setDark(on){document.body.classList.toggle('dark',on);$('#dk').textContent=on?'Light Mode':'Dark Mode';try{localStorage.setItem('wm_dark',on?'1':'0')}catch(e){}}
 try{setDark(localStorage.getItem('wm_dark')==='1')}catch(e){}
 
 /* ---------------- wiring ---------------- */
