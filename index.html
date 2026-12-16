@@ -59,6 +59,14 @@
   </header>
 
   <main>
+   <section class="hello" aria-label="Welcome">
+    <div><h2 id="hiN">Good day</h2><p id="hiD"></p></div>
+    <div class="hia">
+     <button onclick="openForm()">+ Add subscriber</button>
+     <button onclick="openComplaints()">Log complaint</button>
+     <button data-roles="admin" onclick="location.href='municipal.html'">Record payment</button>
+    </div>
+   </section>
    <div id="bk" data-roles="admin"></div>
    <div class="stats" id="stats"></div>
 
@@ -102,5 +110,15 @@
 <script src="js/complaints.js"></script>
 <script src="js/dashboard.js"></script>
 <script src="js/guard.js"></script>
+<script>
+/* greeting card: "Good morning, <first name>" and today's date */
+(function(){
+ const h=new Date().getHours(),u=window.AUTH&&AUTH.user,first=u&&u.name?String(u.name).split(/[\s.]+/)[0]:'';
+ const g=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+(first?', '+first.charAt(0).toUpperCase()+first.slice(1):'');
+ const n=document.getElementById('hiN'),d=document.getElementById('hiD');
+ if(n)n.textContent=g;
+ if(d)d.textContent=new Date().toLocaleDateString('en-PH',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+})();
+</script>
 </body>
 </html>

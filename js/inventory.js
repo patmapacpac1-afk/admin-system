@@ -10,7 +10,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const stamp=()=>new Date().toISOString().slice(0,10);
 const today=()=>new Date().toLocaleDateString('en-PH',{year:'numeric',month:'long',day:'numeric'});
-const toast=(t,c='#772f37')=>{const e=$('#toast');e.textContent=t;e.style.background=c;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',4200)};
+const toast=(t,c='#0b57a4')=>{const e=$('#toast');e.textContent=t;e.style.background=c;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',4200)};
 const qn=v=>{const n=parseFloat(String(v==null?'':v).replace(/,/g,''));return isFinite(n)?n:0};
 const fq=n=>Number.isInteger(+n)?String(+n):(+n).toFixed(2).replace(/0+$/,'').replace(/\.$/,'');
 
@@ -71,7 +71,7 @@ function render(){
 
 
 /* ---------------- dashboard of the four offices ---------------- */
-const OCOL={admin:'#7f63e6',waterworks:'#ab8258',slaughterhouse:'#f2544f',cemetery:'#98a2b8'};
+const OCOL={admin:'#7f63e6',waterworks:'#0b57a4',slaughterhouse:'#f2544f',cemetery:'#98a2b8'};
 function dashboard(){
  const C=OFFS.map(o=>({k:o[0],n:o[1],i:o[2],c:INV[o[0]].length,out:INV[o[0]].filter(r=>qn(r.qty)<=0).length,...(()=>{const q=gaps(o[0]);return{g:q.g,mx:q.mx}})()}));
  const T=C.reduce((a,x)=>a+x.c,0),OUT=C.reduce((a,x)=>a+x.out,0),mx=Math.max(1,...C.map(x=>x.c));

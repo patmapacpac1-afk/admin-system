@@ -35,7 +35,7 @@ const paidNum=v=>{if(v==null||String(v).trim()==='')return null;let t=0,any=fals
  return any?r2(t):false};
 const nk=s=>String(s||'').toLowerCase().replace(/[^a-z0-9ñ ]+/g,' ').split(/\s+/).filter(w=>w.length>1).sort().join(' ');
 const mdy=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?(+m[2])+'/'+(+m[3])+'/'+m[1].slice(2):''};
-function toast(t,c='#772f37'){const e=$('#toast');if(!e)return;e.textContent=t;e.style.background=c;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',3800)}
+function toast(t,c='#0b57a4'){const e=$('#toast');if(!e)return;e.textContent=t;e.style.background=c;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',3800)}
 
 /* ---------- storage ---------- */
 let CARDS={};try{CARDS=JSON.parse(localStorage.getItem(CK))}catch(e){}if(!CARDS||typeof CARDS!=='object'||Array.isArray(CARDS))CARDS={};

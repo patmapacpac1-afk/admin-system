@@ -9,12 +9,19 @@
 <link rel="stylesheet" href="css/theme.css">
 </head>
 <body class="loginpg">
-<main class="lcard">
- <div class="lhead">
-  <div class="llogo"><img src="img/mogpog-seal.png" alt="Seal of the Municipality of Mogpog"></div>
+<div class="lsplit">
+<aside class="lside">
+ <div class="lbrand"><img src="img/mogpog-seal.png" alt="Seal of the Municipality of Mogpog"><div><b>Municipality of Mogpog</b><small>Office of the Administrator – Waterworks</small></div></div>
+ <div class="lhero">
   <h1>Water Meter Subscriber System</h1>
-  <p>Office of the Administrator · Waterworks</p>
+  <p>Subscriber records, payments, complaints and inventory, all in one place for the Waterworks office.</p>
  </div>
+ <div class="lfoot">LGU Mogpog, Marinduque</div>
+</aside>
+<div class="lmain">
+<main class="lcard">
+ <h2>Sign in</h2>
+ <p class="lsub">Use the account given to you by the Waterworks office.</p>
 
  <form id="fLogin">
   <label for="em">Email</label>
@@ -25,10 +32,12 @@
    <button type="button" id="eye" aria-label="Show password">Show</button>
   </div>
   <div class="lerr" id="err" role="alert"></div>
-  <button class="lgo" id="go" type="submit">Log in</button>
-  <p class="lnote">Access is by invitation only. Ask the Administrator if you need an account.</p>
+  <button class="lgo" id="go" type="submit">Sign in</button>
+  <p class="lnote">No account? Ask the system administrator. There is no self sign-up.</p>
  </form>
 </main>
+</div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/auth.js"></script>
@@ -79,7 +88,7 @@
     go(A.roleOf(data.user));return;
    }
   }catch(x){show(message(x))}
-  btn.disabled=false;btn.textContent='Log in';
+  btn.disabled=false;btn.textContent='Sign in';
  });
 })();
 </script>
