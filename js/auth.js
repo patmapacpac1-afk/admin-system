@@ -138,6 +138,17 @@ async function decidePhone(u,ok){
  try{sessionStorage.setItem('wm_flash',JSON.stringify({m:ok?'✔ Deleted: '+q.name:'✖ Kept: '+q.name+' (not deleted)',reopen:1}))}catch(e){}
  location.reload()}                  /* reload so the page does not save its old copy of the data back */
 
+/* Hear new and decided phone requests at once (Supabase Realtime; needs 003_account_requests_live.sql).
+   The once-a-minute check above stays as a fallback. */
+let liveT=null;
+function liveReqs(){
+ if(!sb||!isAdmin)return;
+ try{
+  sb.channel('account_requests_live')
+   .on('postgres_changes',{event:'*',schema:'public',table:'account_requests'},()=>{clearTimeout(liveT);liveT=setTimeout(loadPhoneReqs,300)})
+   .subscribe(st=>{if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')console.warn('[auth] live phone requests:',st)});
+ }catch(e){console.warn('[auth] live phone requests not started',e)}}
+
 /* ---------- small UI helpers ---------- */
 function toast(t,c){
  let e=document.getElementById('toast');
@@ -242,7 +253,7 @@ function buildUI(){
  if(tq&&q)tq.addEventListener('input',()=>{q.value=tq.value;q.dispatchEvent(new Event('input',{bubbles:true}))}),tq.addEventListener('keydown',e=>{if(e.key==='Enter'){const l=document.getElementById('subs')||q;l.scrollIntoView({behavior:'smooth'})}});
  document.getElementById('tbDk').onclick=()=>{const d=document.getElementById('dk');if(d)d.click()};
  document.getElementById('ubBell').onclick=()=>{panel();loadPhoneReqs()};
- if(isAdmin){loadPhoneReqs();setInterval(loadPhoneReqs,60000)}
+ if(isAdmin){loadPhoneReqs();setInterval(loadPhoneReqs,60000);liveReqs()}
  document.getElementById('ubOut').onclick=()=>{if(confirm('Log out of the system?'))logout()};
  badge();
  let seen=pending().length,seenC=unread().length;
