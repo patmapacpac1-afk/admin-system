@@ -47,6 +47,13 @@ body.dark .rct td input.ov{color:#7dd3fc}
 .rc .ctw{overflow-x:auto;max-width:100%;border:1px solid var(--bd);border-radius:12px}
 .rct thead th:nth-child(4){min-width:62px}
 .rct td.u{min-width:52px}
+/* phone readings under Present Reading (card.js) */
+.rct .ph{display:block;font-size:11px;color:#7c3aed;text-align:right;white-space:nowrap;margin-top:2px}
+.rct .ph:empty{display:none}
+.rct .ph .w{color:#d97706;font-weight:700}
+.rct .ph .pha{font-size:11px;padding:1px 6px;min-height:0;margin-left:4px}
+body.dark .rct .ph{color:#c4b5fd}
+@media print{.rct .ph{display:none}}
 .rct th:last-child,.rct td:last-child{min-width:120px}
 .rct td.tt input{font-weight:800}
 .rct td.bl{text-align:right;font-variant-numeric:tabular-nums;padding:3px 10px;white-space:nowrap;font-weight:700}

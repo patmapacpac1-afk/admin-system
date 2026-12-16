@@ -11,6 +11,9 @@
                             to the January Total Amount Due automatically. It is automatic and cannot be edited.
                             If January's Total Amount Due is typed by hand, it is NOT added, and a warning shows.
      Credit            = paid more than due; it is taken off the next January (the Municipal list gets 0, not a minus).
+   Phone readings: readings sent from the meter readers' app (Supabase table "readings", not app_data) show under
+     Present Reading. A month with no present reading gets an Accept button that copies it into the card; a month
+     whose present reading differs shows a warning, and the card keeps its own number (the card always wins).
    Everything can still be typed over by hand (including Previous Reading and Total Amount Due);
    typed values are shown in blue, and clearing the box goes back to automatic. */
 (function(){
@@ -81,6 +84,37 @@ const hasReadings=c=>Object.values(c.years).some(y=>y.rows.some(r=>r.pr||r.pv||r
 const hasData=c=>hasReadings(c)||c.initial;
 const blankYear=()=>({rows:Array.from({length:12},()=>({}))});
 
+/* ---------- phone readings (Supabase table "readings") ---------- */
+let PHONE={};   /* 'YYYY-MM' -> the newest phone reading not yet accepted, for the open card */
+const pad2=n=>String(n).padStart(2,'0');
+async function loadPhone(rid){
+ PHONE={};const S=window.SB_REST,h=S&&S.headers();if(!h)return;
+ try{
+  const r=await fetch(S.url+'readings?select=uuid,month,present_reading,remark,notes,recorded_by,date_recorded,updated_at&web_id=eq.'+encodeURIComponent(rid)+'&deleted_at=is.null&accepted_at=is.null&order=updated_at.desc',{headers:h});
+  if(!r.ok){console.warn('[card] phone readings',r.status);return}
+  const P={};(await r.json()).forEach(x=>{if(!P[x.month])P[x.month]=x});
+  if(id!==rid)return;   /* another card was opened meanwhile */
+  PHONE=P;
+  let add=false;Object.keys(P).forEach(m=>{const y=m.slice(0,4);if(!cur.years[y]){cur.years[y]=blankYear();add=true}});
+  if(add)draw();else refresh();
+ }catch(e){console.warn('[card] phone readings',e)}}
+async function acceptPhone(u){
+ const m=Object.keys(PHONE).find(k=>PHONE[k].uuid===u);if(!m)return;
+ if(ro)return toast('Press ✎ Edit first, then Accept.','#d97706');
+ const p=PHONE[m],y=m.slice(0,4),i=+m.slice(5,7)-1,row=cur.years[y]&&cur.years[y].rows[i];if(!row)return;
+ if(row.pr!==''&&row.pr!=null)return toast('This month already has a present reading. The card keeps its own.','#d97706');
+ row.pr=fin(+p.present_reading);
+ const note=[p.remark&&p.remark!=='No issue'?p.remark:'',p.notes||''].filter(Boolean).join(' - ');
+ if(note)row.rem=row.rem?row.rem+' / '+note:note;   /* added to the office's remark, never replacing it */
+ delete PHONE[m];
+ if(!persist())return;refresh();
+ const S=window.SB_REST,h=S&&S.headers();
+ try{
+  const r=h&&await fetch(S.url+'readings?uuid=eq.'+encodeURIComponent(u),{method:'PATCH',headers:{...h,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({accepted_at:new Date().toISOString()})});
+  if(r&&r.ok)toast('✔ Phone reading added to the card','#16a34a');
+  else toast('Added to the card, but could not mark it as accepted on the server. It may show again; the card keeps its number.','#d97706');
+ }catch(e){toast('Added to the card (offline: not marked as accepted on the server).','#d97706')}}
+
 /* ---------- state ---------- */
 let id=null,rec=null,cur=null,yr='',ro=true;
 function mkCard(r){
@@ -94,7 +128,7 @@ function open(rid){
  cur=CARDS[id]||(CARDS[id]=mkCard(rec));
  const ys=Object.keys(cur.years).sort();yr=ys.length?ys[ys.length-1]:String(new Date().getFullYear());
  if(!cur.years[yr])cur.years[yr]=blankYear();
- ro=hasReadings(cur);draw()}
+ ro=hasReadings(cur);PHONE={};draw();loadPhone(rid)}
 
 /* ---------- screen ---------- */
 function draw(){
@@ -120,7 +154,7 @@ function draw(){
  <div class="ctw" style="margin-top:10px"><table class="rct"><thead><tr><th>Month</th><th>Previous Reading</th><th>Present Reading</th><th>Cu. Meter Used</th><th>Amount</th><th>Arrears / Penalty</th><th>Total Amount Due</th><th>O.R. Number</th><th>Date Paid</th><th>Amount Paid</th><th>Balance</th><th>Remarks</th></tr></thead><tbody>
  ${rows.map((r,i)=>`<tr data-i="${i}"><th class="mo">${MONTHS[i]}</th>
   <td><input data-f="pv" inputmode="decimal" value="${esc(r.pv)}"></td>
-  <td><input data-f="pr" inputmode="decimal" value="${esc(r.pr)}"></td>
+  <td><input data-f="pr" inputmode="decimal" value="${esc(r.pr)}"><small class="ph"></small></td>
   <td class="u"></td>
   <td><input data-f="amt" inputmode="decimal"></td>
   <td class="pn"><input data-f="pen" inputmode="decimal"><button class="lt" data-rc="late" title="Late: add the penalty %">%</button></td>
@@ -153,6 +187,12 @@ function refresh(){
   const ap=q('ap'),ay=r.ap!==''&&r.ap!=null;setv(ap,ay?r.ap:(o.pay?fin(o.paidAmt):''));ap.classList.toggle('ov',ay);
   ap.classList.toggle('bad',o.apBad);ap.title=o.apBad?'Use only numbers and + (e.g. 500+300). Counted as nothing paid until fixed.':'Amount actually paid. Leave empty if paid in full. Several payments: 500+300';
   const bl=tr.querySelector('.bl');bl.textContent=o.extra>0?'−'+f2(o.extra):o.tot!=null?f2(o.rem):'';bl.classList.toggle('r',o.rem>0);bl.classList.toggle('cr',o.extra>0);bl.title=o.extra>0?'Paid '+peso(o.extra)+' more than due: a credit, taken off next January':'';
+  const ph=tr.querySelector('.ph'),pr=PHONE[yr+'-'+pad2(i+1)];let pt='';
+  if(pr){const pv=pr.present_reading==null?null:+pr.present_reading,by=esc(pr.recorded_by||'phone'),note=pr.remark&&pr.remark!=='No issue'?' · '+esc(pr.remark):'';
+   if(pv==null)pt=`<span title="From ${by}">📱 no reading${note}</span>`;
+   else if(o.pr==null)pt=`<span title="From ${by}${pr.date_recorded?', '+esc(pr.date_recorded):''}">📱 ${fin(pv)}${note}</span> <button class="pha" data-rc="accept" data-u="${esc(pr.uuid)}" title="Copy this phone reading into the card">Accept</button>`;
+   else if(o.pr!==pv)pt=`<span class="w" title="The card keeps its own reading. Change it by hand if the phone is right.">⚠ phone: ${fin(pv)}</span>`}
+  ph.innerHTML=pt;
   tr.classList.toggle('unp',o.rem>0);tr.classList.toggle('pd',o.tot!=null&&o.rem===0&&o.pay)});
  const S=totals(K),B=K.bf,bx=rc.querySelector('[data-bf]');
  if(bx){bx.value=f2(B.v);
@@ -187,7 +227,8 @@ document.addEventListener('click',e=>{
   if(!y)return;if(!/^\d{4}$/.test(y))return toast('Type a 4-digit year, e.g. '+def,'#dc2626');
   if(!cur.years[y])cur.years[y]=blankYear();yr=y;persist();draw()}
  else if(a==='late'){const i=+b.closest('tr').dataset.i,r=cur.years[yr].rows[i];r.late=!r.late;r.pen='';later();refresh()}
- else if(a==='sync'){sync()}});
+ else if(a==='sync'){sync()}
+ else if(a==='accept'){acceptPhone(b.dataset.u)}});
 
 function sync(){
  const K=compute(cur),ys=Object.keys(K).sort(),L=ys[ys.length-1];let last='';

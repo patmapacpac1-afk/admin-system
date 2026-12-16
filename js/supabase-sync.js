@@ -44,6 +44,8 @@
   }
   const token = () => { const s = session(); return s ? s.access_token : null; };   // auth.js keeps it renewed while the page is open
   const H = tok => ({ apikey: KEY, Authorization: 'Bearer ' + tok });
+  // For other tables (not app_data), e.g. the phone readings in card.js: the address and the logged-in headers.
+  window.SB_REST = { url: URL + '/rest/v1/', headers: () => { const t = token(); return t ? H(t) : null; } };
 
   let pulled = false;
 
