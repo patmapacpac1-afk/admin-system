@@ -96,6 +96,9 @@ async function loadPhone(rid){
   if(id!==rid)return;   /* another card was opened meanwhile */
   PHONE=P;
   let add=false;Object.keys(P).forEach(m=>{const y=m.slice(0,4);if(!cur.years[y]){cur.years[y]=blankYear();add=true}});
+  /* none of them in the year on screen: go to the newest year that has one, so they are not missed */
+  const pys=[...new Set(Object.keys(P).map(m=>m.slice(0,4)))].sort();
+  if(pys.length&&!pys.includes(yr)){yr=pys[pys.length-1];add=true;toast('📱 Phone reading(s) for '+yr+' - shown in this year','#7c3aed')}
   if(add)draw();else refresh();
  }catch(e){console.warn('[card] phone readings',e)}}
 async function acceptPhone(u){
