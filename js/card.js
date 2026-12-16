@@ -7,10 +7,14 @@
                             e.g. 12 cu.m = 75.00 | 20 cu.m = 175.00 | 29 cu.m = 287.50
      Penalty (late)    = 15% of the amount (e.g. 137.50 -> 20.63)
      Total amount due  = amount + arrears/penalty
-   Everything can still be typed over by hand; typed values are shown in blue. */
+     Balance brought forward (year CARRY_FROM and later): the unpaid balance of the earlier years is added
+                            to the January Total Amount Due automatically. It is automatic and cannot be edited.
+   Everything can still be typed over by hand (including Previous Reading and Total Amount Due);
+   typed values are shown in blue, and clearing the box goes back to automatic. */
 (function(){
 'use strict';
 const CK='wm_cards_v1',TK='wm_tariff_v1';
+const CARRY_FROM=2027;   /* first year that takes over the unpaid balance of the earlier years; older years are calculated the old way so existing cards do not change */
 const MONTHS=['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -18,6 +22,7 @@ const r2=n=>Math.round((+n+1e-9)*100)/100;
 const f2=n=>n==null||n===''?'':(+n).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fin=n=>n==null?'':Number.isInteger(n)?String(n):n.toFixed(2);
 const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(/,/g,''));return isFinite(n)?n:null};
+const paidNum=v=>{if(v==null||v==='')return null;let t=0,any=false;String(v).split('+').forEach(x=>{const n=num(x);if(n!=null){t+=n;any=true}});return any?r2(t):null};   /* 500+300 = two payments */
 const nk=s=>String(s||'').toLowerCase().replace(/[^a-z0-9ñ ]+/g,' ').split(/\s+/).filter(w=>w.length>1).sort().join(' ');
 const mdy=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?(+m[2])+'/'+(+m[3])+'/'+m[1].slice(2):''};
 function toast(t,c='#772f37'){const e=$('#toast');if(!e)return;e.textContent=t;e.style.background=c;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',3800)}
@@ -35,20 +40,32 @@ const kindOf=k=>/commercial/i.test(k||'')?'Commercial':'Residential';
 const tariff=(kind,u)=>{const t=T[kindOf(kind)];return u==null||u<0?null:u<=t.minCu?r2(t.minAmt):r2(t.minAmt+(u-t.minCu)*t.rate)};
 const penalty=a=>Math.round(a*T.pen+1e-9)/100;
 function compute(c){
- const out={};let last=null;
- Object.keys(c.years).sort().forEach(y=>{out[y]=c.years[y].rows.map(r=>{
-  const o={},pv=num(r.pv),pr=num(r.pr);
-  o.prev=pv!=null?pv:last;o.pr=pr;
-  if(pr!=null&&o.prev!=null){o.used=pr-o.prev;o.bad=o.used<0}
-  const a=num(r.amt);o.amt=a!=null?a:(o.used!=null&&!o.bad?tariff(c.kind,o.used):null);
-  const p=num(r.pen);o.pen=p!=null?p:(r.late&&o.amt!=null?penalty(o.amt):null);
-  o.tot=o.amt!=null||o.pen!=null?r2((o.amt||0)+(o.pen||0)):null;
-  o.paid=!!(r.orn||r.dp);
-  if(pr!=null)last=pr;return o})});
+ const out={};let last=null,acc=0,prevHad=false;   /* prevHad = the month before has a present reading */   /* last = last present reading, acc = unpaid balance so far */
+ Object.keys(c.years).sort().forEach(y=>{
+  const Y=c.years[y],cy=+y>=CARRY_FROM,bf=cy?acc:0;   /* always automatic: it cannot be typed over */
+  const R=Y.rows.map((r,i)=>{
+   const o={},pv=num(r.pv),pr=num(r.pr);
+   o.prev=pv!=null?pv:last;o.pr=pr;
+   o.showPrev=pv!=null||pr!=null||prevHad;prevHad=pr!=null;   /* the Previous Reading box is filled only for the month right after a reading */
+   if(pr!=null&&o.prev!=null){o.used=pr-o.prev;o.bad=o.used<0}
+   const a=num(r.amt);o.amt=a!=null?a:(o.used!=null&&!o.bad?tariff(c.kind,o.used):null);
+   const p=num(r.pen);o.pen=p!=null?p:(r.late&&o.amt!=null?penalty(o.amt):null);
+   o.bf=i===0?bf:0;   /* the brought-forward balance is added to January */
+   const t=num(r.tot),own=o.amt!=null||o.pen!=null;
+   o.tot=t!=null?t:(own||o.bf!==0?r2((o.amt||0)+(o.pen||0)+o.bf):null);
+   const ap=paidNum(r.ap),hasPay=!!(r.orn||r.dp)||ap!=null;   /* O.R./date with no Amount Paid = paid in full */
+   o.paidAmt=hasPay?(ap!=null?ap:(o.tot!=null?o.tot:0)):0;
+   o.rem=o.tot!=null?Math.max(r2(o.tot-o.paidAmt),0):0;   /* what is still unpaid in this month */
+   o.pay=hasPay;o.paid=hasPay&&o.rem===0;
+   if(pr!=null)last=pr;return o});
+  const un=sum(R,o=>o.rem);
+  acc=cy?un:r2(acc+un);   /* from CARRY_FROM on, January already holds the earlier balance, so it must not be added twice */
+  R.bf={v:bf,on:cy};R.after=acc;   /* extra info for the screen: brought forward, balance after this year */
+  out[y]=R});
  return out}
 const sum=(R,f)=>r2(R.reduce((a,o)=>a+(f(o)||0),0));
-function totals(R){return{amt:sum(R,o=>o.amt),pen:sum(R,o=>o.pen),tot:sum(R,o=>o.tot),paid:sum(R,o=>o.paid?o.tot:0),unpaid:sum(R,o=>!o.paid&&o.tot!=null?o.tot:0),unp:R.filter(o=>!o.paid&&o.tot!=null).length}}
-const hasReadings=c=>Object.values(c.years).some(y=>y.rows.some(r=>r.pr||r.pv||r.amt||r.orn||r.dp));
+function totals(R){return{amt:sum(R,o=>o.amt),pen:sum(R,o=>o.pen),tot:sum(R,o=>o.tot),paid:sum(R,o=>o.paidAmt),unpaid:sum(R,o=>o.rem),unp:R.filter(o=>o.rem>0).length}}
+const hasReadings=c=>Object.values(c.years).some(y=>y.rows.some(r=>r.pr||r.pv||r.amt||r.tot||r.ap||r.orn||r.dp));
 const hasData=c=>hasReadings(c)||c.initial;
 const blankYear=()=>({rows:Array.from({length:12},()=>({}))});
 
@@ -87,20 +104,23 @@ function draw(){
   ${tin('Commercial','minCu','Commercial: first __ cu.m = minimum','1')}${tin('Commercial','minAmt','Commercial: minimum charge (₱)')}${tin('Commercial','rate','Commercial: ₱ per cu.m above minimum')}
   <div><label>Late penalty (%)</label><input type="number" step="0.01" data-tp="pen" value="${T.pen}"></div></div>
   <small style="color:var(--mu)">Commercial uses the same numbers as Residential until you give me its formula.</small></div>
- <div class="ctw" style="margin-top:10px"><table class="rct"><thead><tr><th>Month</th><th>Previous Reading</th><th>Present Reading</th><th>Cu. Meter Used</th><th>Amount</th><th>Arrears / Penalty</th><th>Total Amount Due</th><th>O.R. Number</th><th>Date Paid</th><th>Remarks</th></tr></thead><tbody>
+ ${+yr>=CARRY_FROM?`<div class="bfbox"><label>Balance brought forward (₱)</label><input data-bf readonly tabindex="-1"><small id="bfNote"></small></div>`:''}
+ <div class="ctw" style="margin-top:10px"><table class="rct"><thead><tr><th>Month</th><th>Previous Reading</th><th>Present Reading</th><th>Cu. Meter Used</th><th>Amount</th><th>Arrears / Penalty</th><th>Total Amount Due</th><th>O.R. Number</th><th>Date Paid</th><th>Amount Paid</th><th>Balance</th><th>Remarks</th></tr></thead><tbody>
  ${rows.map((r,i)=>`<tr data-i="${i}"><th class="mo">${MONTHS[i]}</th>
   <td><input data-f="pv" inputmode="decimal" value="${esc(r.pv)}"></td>
   <td><input data-f="pr" inputmode="decimal" value="${esc(r.pr)}"></td>
   <td class="u"></td>
   <td><input data-f="amt" inputmode="decimal"></td>
   <td class="pn"><input data-f="pen" inputmode="decimal"><button class="lt" data-rc="late" title="Late: add the penalty %">%</button></td>
-  <td class="tt"></td>
+  <td class="tt"><input data-f="tot" inputmode="decimal"><small class="bfn"></small></td>
   <td><input data-f="orn" class="l" value="${esc(r.orn)}"></td>
   <td><input data-f="dp" type="date" class="l" value="${esc(r.dp)}"></td>
+  <td><input data-f="ap" inputmode="decimal" title="Amount actually paid. Leave empty if paid in full. Several payments: 500+300"></td>
+  <td class="bl"></td>
   <td><input data-f="rem" class="l" value="${esc(r.rem)}"></td></tr>`).join('')}
  </tbody></table></div>
  <div class="rcsum" id="rcSum"></div>
- <p class="rchint">Type the <b>Present Reading</b> – the cu.m used, amount and total are computed for you. Press <b>%</b> on a month that was paid late to add the ${T.pen}% penalty. Enter the <b>O.R. Number / Date Paid</b> once paid; months with a bill but no payment count as <b>unpaid</b> (shown in red). Press <b>Enter</b> to jump to the next month.</p>
+ <p class="rchint">Type the <b>Present Reading</b> – the cu.m used, amount and total are computed for you. Press <b>%</b> on a month that was paid late to add the ${T.pen}% penalty. Enter the <b>O.R. Number / Date Paid</b> once paid; months with a bill but no payment count as <b>unpaid</b> (shown in red). Press <b>Enter</b> to jump to the next month. The <b>Previous Reading</b> is filled in from the last present reading (even from December of last year). <b>Total Amount Due</b> can be typed over, e.g. to put in the exact unpaid balance in December; it carries into January of the next year. <b>Partial payment:</b> enter the O.R. Number and Date Paid, then type the amount really paid in <b>Amount Paid</b> (several payments: <b>500+300</b>); what is left shows in <b>Balance</b>, stays unpaid and carries forward. Leave Amount Paid empty if paid in full.</p>
  <div class="foot"><button data-rc="close">Close</button><button class="p" data-rc="print">Print this year</button></div></div>`;
  $('#m').classList.add('on');applyRo();refresh()}
 function applyRo(){document.querySelectorAll('#rc [data-f],#rc [data-h],#rc [data-t],#rc [data-tp]').forEach(i=>i.readOnly=ro)}
@@ -110,17 +130,22 @@ function refresh(){
  const setv=(el,v)=>{if(document.activeElement!==el)el.value=v};
  rc.querySelectorAll('tbody tr').forEach((tr,i)=>{
   const r=rows[i],o=K[i],q=f=>tr.querySelector(`[data-f="${f}"]`);
-  q('pv').placeholder=r.pv?'':fin(o.prev);
-  q('pv').classList.toggle('ov',!!r.pv);
+  const v=q('pv');setv(v,r.pv?r.pv:(o.showPrev?fin(o.prev):''));v.classList.toggle('ov',!!r.pv);   /* automatic = last present reading */
   const u=tr.querySelector('.u');u.textContent=o.used!=null?o.used:'';u.classList.toggle('bad',!!o.bad);u.title=o.bad?'Present reading is lower than the previous reading - please check':'';
   const a=q('amt'),p=q('pen');
   setv(a,r.amt!==''&&r.amt!=null?r.amt:fin(o.amt));a.classList.toggle('ov',r.amt!==''&&r.amt!=null);
   setv(p,r.pen!==''&&r.pen!=null?r.pen:fin(o.pen));p.classList.toggle('ov',r.pen!==''&&r.pen!=null);
   tr.querySelector('.lt').classList.toggle('on',!!r.late);
-  tr.querySelector('.tt').textContent=f2(o.tot);
-  tr.classList.toggle('unp',o.tot!=null&&!o.paid);tr.classList.toggle('pd',o.tot!=null&&o.paid)});
- const S=totals(K);
- $('#rcSum').innerHTML=`<div><small>Total Amount (${yr})</small><b>${peso(S.amt)}</b></div><div><small>Penalties</small><b>${peso(S.pen)}</b></div><div><small>Total Billed</small><b>${peso(S.tot)}</b></div><div><small>Paid</small><b style="color:#16a34a">${peso(S.paid)}</b></div><div><small>Unpaid (${S.unp} month${S.unp==1?'':'s'})</small><b style="color:${S.unpaid?'#dc2626':'inherit'}">${peso(S.unpaid)}</b></div>`}
+  const tt=q('tot'),ty=r.tot!==''&&r.tot!=null;setv(tt,ty?r.tot:fin(o.tot));tt.classList.toggle('ov',ty);
+  const bn=tr.querySelector('.bfn');bn.textContent=o.bf!==0&&!ty?'incl. '+peso(o.bf)+' brought forward':'';
+  const ap=q('ap'),ay=r.ap!==''&&r.ap!=null;setv(ap,ay?r.ap:(o.pay?fin(o.paidAmt):''));ap.classList.toggle('ov',ay);
+  const bl=tr.querySelector('.bl');bl.textContent=o.tot!=null?f2(o.rem):'';bl.classList.toggle('r',o.rem>0);
+  tr.classList.toggle('unp',o.rem>0);tr.classList.toggle('pd',o.tot!=null&&o.rem===0&&o.pay)});
+ const S=totals(K),B=K.bf,bx=rc.querySelector('[data-bf]');
+ if(bx){bx.value=f2(B.v);
+  const ys=Object.keys(cur.years).sort(),pyr=ys[ys.indexOf(yr)-1];
+  $('#bfNote').textContent=pyr?'Automatic, cannot be edited: the unpaid balance up to '+pyr+'. To change it, fix the unpaid amount in December '+pyr+'.':'Automatic, cannot be edited. Nothing to carry over yet.'}
+ $('#rcSum').innerHTML=`<div><small>Total Amount (${yr})</small><b>${peso(S.amt)}</b></div><div><small>Penalties</small><b>${peso(S.pen)}</b></div>${B.on?`<div><small>Brought Forward</small><b>${peso(B.v)}</b></div>`:''}<div><small>Total Billed${B.on?' (incl. brought forward)':''}</small><b>${peso(S.tot)}</b></div><div><small>Paid</small><b style="color:#16a34a">${peso(S.paid)}</b></div><div><small>Unpaid (${S.unp} month${S.unp==1?'':'s'})</small><b style="color:${S.unpaid?'#dc2626':'inherit'}">${peso(S.unpaid)}</b></div>`}
 const peso=n=>'₱ '+f2(n||0);
 
 /* ---------- editing ---------- */
@@ -151,11 +176,13 @@ document.addEventListener('click',e=>{
  else if(a==='sync'){sync()}});
 
 function sync(){
- const K=compute(cur);let unpaid=0,n=0,last='';
- Object.keys(K).forEach(y=>{K[y].forEach((o,i)=>{if(!o.paid&&o.tot!=null){unpaid+=o.tot;n++}const dp=cur.years[y].rows[i].dp;if(dp&&dp>last)last=dp})});
- unpaid=r2(unpaid);
+ const K=compute(cur),ys=Object.keys(K).sort(),L=ys[ys.length-1];let last='';
+ ys.forEach(y=>K[y].forEach((o,i)=>{const dp=cur.years[y].rows[i].dp;if(dp&&dp>last)last=dp}));
+ /* before CARRY_FROM: every unpaid month of every year; from CARRY_FROM: the latest year, which already holds the earlier balance in January */
+ const unp=o=>o.rem>0,carry=+L>=CARRY_FROM,n=carry?K[L].filter(unp).length:ys.reduce((a,y)=>a+K[y].filter(unp).length,0);
+ const unpaid=K[L].after;
  const p={balance:unpaid};if(last){p.year=last.slice(0,4);p.month=MONTHS[+last.slice(5,7)-1]}
- if(!confirm(`Update the Municipal list for ${rec.name}?\n\nRemaining Balance: ${peso(unpaid)} (${n} unpaid month${n==1?'':'s'}, all years)`+(last?`\nLast Payment: ${p.month} ${p.year}`:'')+`\n\nThis replaces the balance now shown in the Municipal list.`))return;
+ if(!confirm(`Update the Municipal list for ${rec.name}?\n\nRemaining Balance: ${peso(unpaid)} (${n} unpaid month${n==1?'':'s'}${carry?' in '+L:', all years'}${carry&&K[L].bf.v!==0&&K[L][0].rem>0?', includes the balance brought forward':''})`+(last?`\nLast Payment: ${p.month} ${p.year}`:'')+`\n\nThis replaces the balance now shown in the Municipal list.`))return;
  persist();MUNI.update(id,p);toast('✔ Municipal list updated · Remaining balance '+peso(unpaid),'#16a34a')}
 
 /* ---------- print (looks like the paper card) ---------- */
@@ -163,12 +190,12 @@ function printCard(){
  persist();
  const K=compute(cur)[yr],rows=cur.years[yr].rows,S=totals(K);
  const body=rows.map((r,i)=>{const o=K[i],pv=(i===0&&o.prev!=null)||r.pv?fin(o.prev):'';
-  return `<tr><td class="mo">${MONTHS[i]}</td><td class="n">${esc(pv)}</td><td class="n">${esc(r.pr||'')}</td><td class="n">${o.used!=null?o.used:''}</td><td class="n">${f2(o.amt)}</td><td class="n">${f2(o.pen)}</td><td class="n">${f2(o.tot)}</td><td class="orc">${esc(r.orn||'')}${r.dp?'<br><small>'+mdy(r.dp)+'</small>':''}</td><td>${esc(r.rem||'')}</td></tr>`}).join('');
+  return `<tr><td class="mo">${MONTHS[i]}</td><td class="n">${esc(pv)}</td><td class="n">${esc(r.pr||'')}</td><td class="n">${o.used!=null?o.used:''}</td><td class="n">${f2(o.amt)}</td><td class="n">${f2(o.bf!==0?r2((o.pen||0)+o.bf):o.pen)}</td><td class="n">${f2(o.tot)}</td><td class="orc">${esc(r.orn||'')}${r.dp?'<br><small>'+mdy(r.dp)+'</small>':''}${o.pay&&o.rem>0?'<br><small>Paid '+f2(o.paidAmt)+' · Bal '+f2(o.rem)+'</small>':''}</td><td>${esc(r.rem||'')}</td></tr>`}).join('');
  $('#pa').innerHTML=`<div class="rcp"><h1>REGISTER CARD OF WATER SUBSCRIBER</h1><h2>MOGPOG, MARINDUQUE</h2>
  <div class="rph"><div><div class="ln">${esc(rec.name)}</div><div class="cap">NAME OF SUBSCRIBER</div><div class="ln">${esc(cur.addr)}</div><div class="cap">ADDRESS</div><div class="ln">${esc(cur.kind)}</div><div class="cap">KIND</div></div>
  <div><div class="ln">${esc(cur.meter)}</div><div class="cap">METER NO.</div><div class="ln">${esc(mdy(cur.installed))}</div><div class="cap">DATE INSTALLED</div><div class="ln">${esc(cur.initial)}</div><div class="cap">INITIAL READING</div></div></div>
  <table class="rpt"><thead><tr><th>PERIOD COVERED<br>${yr}</th><th>PREVIOUS<br>READING</th><th>PRESENT<br>READING</th><th>CU. METER<br>USED</th><th>AMOUNT</th><th>ARREARS /<br>PENALTY</th><th>TOTAL<br>AMOUNT DUE</th><th>O.R. NUMBER /<br>DATE PAID</th><th>REMARKS</th></tr></thead><tbody>${body}</tbody>
- <tfoot><tr><td class="mo">TOTAL</td><td></td><td></td><td></td><td class="n">${f2(S.amt)}</td><td class="n">${f2(S.pen)}</td><td class="n">${f2(S.tot)}</td><td colspan="2" style="font-size:11px">Unpaid: <b>${peso(S.unpaid)}</b></td></tr></tfoot></table>
+ <tfoot><tr><td class="mo">TOTAL</td><td></td><td></td><td></td><td class="n">${f2(S.amt)}</td><td class="n">${f2(K.bf.v!==0?r2(S.pen+K.bf.v):S.pen)}</td><td class="n">${f2(S.tot)}</td><td colspan="2" style="font-size:11px">Unpaid: <b>${peso(S.unpaid)}</b></td></tr></tfoot></table>
  <div class="rpf">Printed ${new Date().toLocaleDateString('en-PH',{year:'numeric',month:'long',day:'numeric'})} · Office of the Administrator · Waterworks</div></div>`;
  window.print()}
 
