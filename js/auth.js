@@ -161,16 +161,46 @@ function panel(open){
  p.classList.add('on');
  {const a=notifs();let ch=0;a.forEach(n=>{if(!isAdmin&&n.type==='delete'&&n.by===me.username&&n.status!=='pending'&&!n.seen){n.seen=true;ch=1}if(fresh.has(n.id)){(n.seenBy=n.seenBy||[]).push(me.username);ch=1}});if(ch){wr(NK,a);badge()}}}
 
+/* small line icons (no emoji), drawn in the text colour */
+const ICO={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',drop:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+ bld:'<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M10 21v-4h4v4"/>',box:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+ warn:'<path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17v.5"/>',plus:'<path d="M12 5v14M5 12h14"/>',print:'<path d="M7 8V3h10v5M7 17H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-3"/><rect x="7" y="14" width="10" height="7"/>',
+ down:'<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>',up:'<path d="M12 16V5M7 10l5-5 5 5M4 20h16"/>',sheet:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/>',
+ moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.7 3 2.5 3.5 5.2"/>',
+ list:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+ search:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/>',bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+ out:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/>',dot:'<circle cx="12" cy="12" r="3"/>'};
+const ico=(k,c)=>`<svg class="${c||'ic'}" viewBox="0 0 24 24" aria-hidden="true">${ICO[k]||ICO.dot}</svg>`;
+/* sidebar words -> icon; the first match wins, so the longer phrases come first */
+const NVI={'dashboard':'home','not in municipal':'link','subscriber list':'list','item list':'list','water meter subscribers':'drop','municipal':'bld','subscribers':'drop','inventory':'box','accounts':'users',
+ 'add':'plus','complaint':'warn','print':'print','restore':'up','import':'up','template':'down','backup':'down','excel':'sheet','export':'sheet','dark':'moon','light mode':'moon','delete':'trash'};
+
 function buildUI(){
  document.body.classList.add('role-'+role);
  document.querySelectorAll('[data-roles]').forEach(el=>{if(!el.dataset.roles.split(/\s+/).includes(role))el.style.setProperty('display','none','important')});
- const side=document.querySelector('.side');
- if(side){const b=document.createElement('div');b.className='ub';
-  b.innerHTML=`<div class="ubw"><i>${isAdmin?'🛡':role==='reader'?'📋':'🔧'}</i><div><b>${esc(me.name||me.username)}</b><small>${R.label}${role==='reader'?' · '+(me.brgys||[]).length+' brgy':''}</small></div></div>
-   <div class="uba"><button id="ubBell" title="Notifications">🔔 <span id="ubN" style="display:none">0</span></button><button id="ubOut" title="Log out">⎋ Log out</button></div>`;
-  side.insertBefore(b,side.firstChild);
-  document.getElementById('ubBell').onclick=()=>panel();
-  document.getElementById('ubOut').onclick=()=>{if(confirm('Log out of the system?'))logout()}}
+ const side=document.querySelector('.side'),hdr=document.querySelector('.col>header');
+ if(side){
+  /* an icon in front of every sidebar button, chosen from its words */
+  side.querySelectorAll('.nv').forEach(n=>{if(n.querySelector('.nvi'))return;const t=n.textContent.toLowerCase(),k=Object.keys(NVI).find(w=>t.includes(w));
+   n.insertAdjacentHTML('afterbegin',ico(k?NVI[k]:'dot','nvi'))});
+  /* who is logged in: at the bottom of the sidebar */
+  const ini=String(me.name||me.username).split(/[\s.@_]+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('');
+  const b=document.createElement('div');b.className='ub';
+  b.innerHTML=`<div class="ubw"><i>${esc(ini)}</i><div><b>${esc(me.name||me.username)}</b><small>${R.label}${role==='reader'?' · '+(me.brgys||[]).length+' brgy':''}</small></div></div>`;
+  const ft=side.querySelector('.side-foot');if(ft)ft.replaceWith(b);else side.appendChild(b)}
+ /* top bar: search, dark mode, bell, log out (like the mockup) */
+ const bar=document.createElement('div');bar.className='tba';
+ const q=document.getElementById('q');
+ bar.innerHTML=(q?`<label class="tbs">${ico('search')}<input id="tbq" type="search" placeholder="${PAGE==='index'?'Find a subscriber or meter no.':PAGE==='inventory'?'Find an item':'Find a subscriber'}" aria-label="Search"></label>`:'')+
+  `<button class="tbb" id="tbDk" aria-label="Dark mode" title="Dark mode">${ico('moon')}</button>`+
+  `<button class="tbb" id="ubBell" aria-label="Notifications" title="Notifications">${ico('bell')}<span id="ubN" style="display:none">0</span></button>`+
+  `<button class="tbb tbo" id="ubOut" title="Log out">${ico('out')}<span>Log out</span></button>`;
+ if(hdr)hdr.appendChild(bar);else if(side)side.insertBefore(bar,side.firstChild);
+ const tq=document.getElementById('tbq');
+ if(tq&&q)tq.addEventListener('input',()=>{q.value=tq.value;q.dispatchEvent(new Event('input',{bubbles:true}))}),tq.addEventListener('keydown',e=>{if(e.key==='Enter'){const l=document.getElementById('subs')||q;l.scrollIntoView({behavior:'smooth'})}});
+ document.getElementById('tbDk').onclick=()=>{const d=document.getElementById('dk');if(d)d.click()};
+ document.getElementById('ubBell').onclick=()=>panel();
+ document.getElementById('ubOut').onclick=()=>{if(confirm('Log out of the system?'))logout()};
  badge();
  let seen=pending().length,seenC=unread().length;
  const refresh=()=>{badge();const n=pending().length;if(isAdmin&&n>seen)toast('🔔 New delete request waiting for your decision','#d97706');seen=n;const c=unread();if(c.length>seenC)toast(INFO[c[0].type].toast(c[0].label),'#16a34a');seenC=c.length;const p=document.getElementById('authPanel');if(p&&p.classList.contains('on'))panel()};

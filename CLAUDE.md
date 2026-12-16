@@ -26,6 +26,7 @@ JavaScript is in `js/`. Who can see what is set by `ROLES` at the top of `js/aut
 ## Design: `css/theme.css`
 
 - `css/theme.css` holds the current **"Civic blue"** design (from the clickable mockup, Dec 2026; replaced the maroon "Bright civic"). It is the **last** stylesheet on every page, so it overrides the older CSS files (`style.css`, `dashboard.css`, `extras.css`, etc.).
+- The top bar (search, dark mode, bell, Log out), the sidebar icons and the user at the bottom of the sidebar are built by `buildUI()` in `js/auth.js`; sidebar icons are picked from each button's words (`NVI`).
 - **Light is the default.** `body.dark` is the dark version, the same design in slate. The Dark Mode button adds the `dark` class to `<body>` and remembers the choice in the browser (`wm_dark`).
 - Colors are CSS variables (`--bg`, `--sf`, `--tx`, `--acc`, ...) set for light at the top of the file and again under `body.dark`. Change colors there, not one element at a time.
 - Design changes go in `theme.css`. When you change it, check the result in both light and dark mode.

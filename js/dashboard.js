@@ -10,6 +10,8 @@
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const tag=()=>isF()?' · <b style="color:var(--pur)">Filtered</b>':'';
  const set=(id,h)=>{const e=document.getElementById(id);if(e)e.innerHTML=h};
+ const SV=(d,c)=>`<svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px;fill:none;stroke:${c};stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${d}</svg>`;
+ const IC={pay:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',off:'<circle cx="12" cy="12" r="8"/><path d="M7 7l10 10"/>',sum:'<path d="M12 3v18M16.5 7.5c-.8-1.3-2.4-2-4.5-2-2.6 0-4.5 1.3-4.5 3.2 0 4.6 9 2.4 9 7 0 1.9-1.9 3.3-4.5 3.3-2.2 0-3.9-.8-4.7-2.3"/>',avg:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',pin:'<path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>',time:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/>'};
  const rel=d=>{const n=days(d);return n===null?'':n===0?'Today':n===1?'Yesterday':n>1?n+' days ago':fd(d)};
 
  function months(){
@@ -27,7 +29,7 @@
 
  function chart(M){
   if(!M.length)return '<div class="empty">No payment dates yet.</div>';
-  const W=640,H=250,L=48,R=30,T=14,B=34,w=W-L-R,h=H-T-B,col=mode==='amt'?'#0b57a4':'#e08a1e';
+  const cb=document.querySelector('#ovBox .chart'),W=Math.max(360,Math.round(cb&&cb.clientWidth||640)),H=260,L=48,R=30,T=14,B=34,w=W-L-R,h=H-T-B,col=mode==='amt'?'#0b57a4':'#e08a1e';
   const raw=Math.max(...M.map(m=>m[mode])),mx=mode==='cnt'?Math.max(4,Math.ceil(raw/4)*4):nice(raw);
   const X=i=>M.length===1?L+w/2:L+i*w/(M.length-1),Y=v=>T+h-v/mx*h;
   let g='';for(let i=0;i<=4;i++){const y=Y(mx*i/4);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" style="stroke:var(--bd)" stroke-dasharray="4 4"/><text x="${L-8}" y="${y+4}" text-anchor="end">${compact(mx*i/4)}</text>`}
@@ -47,10 +49,10 @@
    <div class="tabs"><a data-m="amt" class="${mode==='amt'?'on':''}">Collections</a><a data-m="cnt" class="${mode==='cnt'?'on':''}">Subscribers</a></div></div>
   <div class="ovgrid"><div class="kpi"><b>${peso(cur.amt)}</b><span>Collected in ${mFull(cm)}</span><b>${cur.cnt}</b><span>Payments in ${mFull(cm)}</span></div><div class="chart">${chart(M)}</div></div>
   <div class="strip">
-   <div class="si"><i style="background:#fde7f1">💰</i><div><small>Total Collected</small><b>${peso(tot)}</b></div></div>
-   <div class="si"><i style="background:#ece6ff">🧾</i><div><small>Average Payment</small><b>${peso(paid?tot/paid:0)}</b></div></div>
-   <div class="si"><i style="background:#dcf7e6">📍</i><div><small>Geotagged</small><b>${geo} of ${F.length}</b></div></div>
-   <div class="si"><i style="background:#dff3fb">⏱</i><div><small>Avg. Days to Connect</small><b>${ad}</b></div></div>
+   <div class="si"><i style="background:var(--acc-bg)">${SV(IC.sum,'var(--acc-tx)')}</i><div><small>Total Collected</small><b>${peso(tot)}</b></div></div>
+   <div class="si"><i style="background:var(--acc-bg)">${SV(IC.avg,'var(--acc-tx)')}</i><div><small>Average Payment</small><b>${peso(paid?tot/paid:0)}</b></div></div>
+   <div class="si"><i style="background:var(--acc-bg)">${SV(IC.pin,'var(--acc-tx)')}</i><div><small>Geotagged</small><b>${geo} of ${F.length}</b></div></div>
+   <div class="si"><i style="background:var(--acc-bg)">${SV(IC.time,'var(--acc-tx)')}</i><div><small>Avg. Days to Connect</small><b>${ad}</b></div></div>
   </div>`}
 
  function donut(){
@@ -66,8 +68,8 @@
 
  function activities(){
   const E=[];
-  F.forEach(s=>{if(s.date)E.push({d:s.date,t:'Payment received',ic:'💳',bg:'#ece6ff',s});
-   if(s.statusDate&&s.status!==ST[0])E.push({d:s.statusDate,t:s.status===ST[1]?'Marked Connected':'Marked Disconnected',ic:s.status===ST[1]?'✅':'⛔',bg:s.status===ST[1]?'#dcf7e6':'#fde2e2',s})});
+  F.forEach(s=>{if(s.date)E.push({d:s.date,t:'Payment received',ic:SV(IC.pay,'var(--acc-tx)'),bg:'var(--acc-bg)',s});
+   if(s.statusDate&&s.status!==ST[0])E.push({d:s.statusDate,t:s.status===ST[1]?'Marked Connected':'Marked Disconnected',ic:s.status===ST[1]?SV(IC.ok,'var(--ok)'):SV(IC.off,'var(--bad)'),bg:s.status===ST[1]?'var(--ok-bg)':'var(--bad-bg)',s})});
   E.sort((a,b)=>b.d.localeCompare(a.d));
   return `<div class="ph2"><div><h3>Recent Activities</h3><small>Latest payments and plumber updates${tag()}</small></div></div>`+
    (E.slice(0,5).map(e=>`<div class="act" onclick="view('${e.s.id}')"><i style="background:${e.bg}">${e.ic}</i><div><b>${e.t}</b><small>${esc(e.s.name)}</small></div><time>${rel(e.d)}</time></div>`).join('')||'<div class="empty">No activity yet.</div>')}
@@ -85,9 +87,10 @@
   return `<div class="ph2"><div><h3>Purpose of Application</h3><small>Number of subscribers${tag()}</small></div></div>`+
    bars(PUR.map(p=>({n:p,c:F.filter(s=>s.purpose===p).length})),false,['#0b57a4','#e08a1e','#3b82c4','#d64545'])}
 
+ let rw=0;addEventListener('resize',()=>{clearTimeout(rw);rw=setTimeout(()=>{if(document.getElementById('ovBox'))draw()},200)});
  function draw(){try{
   F=filtered();
-  set('ovBox',overview());set('anBox',donut());set('raBox',activities());set('taBox',areas());set('puBox',purposes());
+  set('ovBox',overview());{const cb=document.querySelector('#ovBox .chart svg');if(cb&&Math.abs(cb.viewBox.baseVal.width-cb.parentNode.clientWidth)>4)set('ovBox',overview())}set('anBox',donut());set('raBox',activities());set('taBox',areas());set('puBox',purposes());
   const t=document.getElementById('today');if(t)t.textContent=new Date().toLocaleDateString('en-PH',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
  }catch(e){console.error('Dashboard error:',e)}}
 
