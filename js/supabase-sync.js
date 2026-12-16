@@ -78,17 +78,61 @@
     x && typeof x === 'object' && !Array.isArray(x)
       ? Object.keys(x).sort().reduce((o, n) => (o[n] = x[n], o), {}) : x);
 
+  /* ---------- notices: combine copies instead of replacing ----------
+     Every save sends the WHOLE list, and the last save wins. For most lists one person edits at a time, but the
+     bell's notice list (wm_notifs_v1) is written by everyone, often at the same moment. So for that list the two
+     copies are combined, notice by notice (matched by id), whenever they meet: at page load, before each save,
+     and when another computer's save arrives. Rules: a decided delete request beats "waiting"; seen / read /
+     hidden marks are added together; the list is cut the same way everywhere (every waiting request plus the 300
+     newest of the rest - keep in step with trim in auth.js). The result is the same whichever copy comes first,
+     so the computers stop sending once they agree. */
+  const uni = (x, y) => [...new Set([...(x || []), ...(y || [])])].sort();
+  const decided = n => n.status === 'approved' || n.status === 'rejected';
+  function mergeNotifs(a, b) {
+    const m = new Map();
+    [].concat(Array.isArray(a) ? a : [], Array.isArray(b) ? b : []).forEach(n => {
+      if (!n || !n.id) return;
+      const o = m.get(n.id);
+      if (!o) { m.set(n.id, { ...n }); return; }
+      const r = { ...o, ...n };
+      const w = decided(o) && decided(n) ? ((o.decidedAt || '') >= (n.decidedAt || '') ? o : n) : decided(o) ? o : n;
+      r.status = w.status; if (w.decidedAt) r.decidedAt = w.decidedAt; else delete r.decidedAt;
+      ['seenBy', 'readBy', 'hiddenBy'].forEach(f => { const u = uni(o[f], n[f]); if (u.length) r[f] = u; else delete r[f]; });
+      if (o.seen || n.seen) r.seen = true;
+      m.set(n.id, r);
+    });
+    const all = [...m.values()].map(n => { ['seenBy', 'readBy', 'hiddenBy'].forEach(f => { if (n[f]) n[f] = uni(n[f]); }); return n; })
+      .sort((x, y) => (y.at || '').localeCompare(x.at || '') || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+    const old = all.filter(n => n.status !== 'pending').slice(0, 300);
+    return all.filter(n => n.status === 'pending' || old.includes(n));
+  }
+  const MERGE = { wm_notifs_v1: mergeNotifs };
+  const parse = s => { try { return JSON.parse(s); } catch (e) { return null; } };
+  const changed = () => window.dispatchEvent(new Event('wm-notifs'));   // refresh the bell (only the notice list is combined)
+
   /* ---------- push (debounced per key so saves arrive in order) ---------- */
   const timers = {};
+  // for a combined list: fetch the server copy, combine it with ours, keep the result here too, then send it
+  function combined(k, tok) {
+    return fetch(URL + '/rest/v1/app_data?select=value&key=eq.' + encodeURIComponent(k), { headers: H(tok) })
+      .then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(rows => {
+        const local = parse(lsGet(k)), val = MERGE[k](local, rows[0] ? rows[0].value : []);
+        if (norm(val) !== norm(local)) { lsSet(k, JSON.stringify(val)); changed(k); }
+        return val;
+      })
+      .catch(e => { console.warn('[sync] could not read the server copy before saving', k, e); return parse(lsGet(k)); });
+  }
   function push(k, v) {
     if (!pulled) return;                       // never overwrite the server with stale data
     const mine = stamp[k] = (stamp[k] || 0) + 1;
     clearTimeout(timers[k]);
-    timers[k] = setTimeout(() => {
+    timers[k] = setTimeout(async () => {
       let val;
       try { val = JSON.parse(v); } catch (e) { return; }
       const tok = token();
       if (!tok) { badge(false, 'Not saved to server - not logged in'); return; }   // stays "dirty", uploaded on the next load
+      if (MERGE[k]) { val = await combined(k, tok); if (stamp[k] !== mine) return; }   // a newer save took over
       fetch(URL + '/rest/v1/app_data?on_conflict=key', {
         method: 'POST',
         headers: { ...H(tok), 'Content-Type': 'application/json',
@@ -126,7 +170,10 @@
       JSON.parse(x.responseText).forEach(r => {
         have.add(r.key);
         if (!KEYS.includes(r.key)) return;
-        if (isDirty(r.key) && lsGet(r.key) !== null) return;   // unsent local save wins
+        if (isDirty(r.key) && lsGet(r.key) !== null) {         // unsent local save wins...
+          if (MERGE[r.key]) lsSet(r.key, JSON.stringify(MERGE[r.key](parse(lsGet(r.key)), r.value)));   // ...but notices are combined
+          return;
+        }
         lsSet(r.key, JSON.stringify(r.value));
       });
       pulled = true;
@@ -173,6 +220,12 @@
         let local = null;
         try { local = JSON.parse(lsGet(r.key)); } catch (e) {}
         if (norm(local) === norm(r.value)) return;   // our own save echoing back
+        if (MERGE[r.key]) {                          // combine, and send back anything the other copy was missing
+          const val = MERGE[r.key](local, r.value);
+          if (norm(val) !== norm(local)) { lsSet(r.key, JSON.stringify(val)); changed(r.key); }
+          if (norm(val) !== norm(r.value)) { lsSet(DIRTY(r.key), '1'); push(r.key, JSON.stringify(val)); }
+          return;
+        }
         lsSet(r.key, JSON.stringify(r.value));
         if (r.key === 'wm_notifs_v1') { window.dispatchEvent(new Event('wm-notifs')); return; }   // just refresh the bell
         location.reload();

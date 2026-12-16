@@ -56,13 +56,20 @@ const role=me&&me.role, R=role&&ROLES[role];
 const isAdmin=role==='admin';
 const inScope=b=>!R||!R.scoped||(me.brgys||[]).some(x=>nkB(x)===nkB(b));
 
-/* ---------- delete requests / notifications ---------- */
+/* ---------- delete requests / notifications ----------
+   The notice list is shared by every computer. supabase-sync.js COMBINES copies (it never lets one copy wipe out
+   another), so a notice is never taken out of the list here: "removing" one only hides it for that person
+   (hiddenBy). Old notices drop off by the same rule everywhere: every waiting delete request, plus the 300 newest
+   of the rest (keep in step with mergeNotifs in supabase-sync.js). */
+const trim=a=>{const old=a.filter(n=>n.status!=='pending').slice(0,300);return a.filter(n=>n.status==='pending'||old.includes(n))};
+const hidden=n=>(n.hiddenBy||[]).includes(me.username);
+const hide=n=>{if(!hidden(n))(n.hiddenBy=n.hiddenBy||[]).push(me.username)};
 const pending=()=>notifs().filter(n=>n.status==='pending');
 function requestDelete(o){           /* o: {kind, id, label, detail} */
  const all=notifs();
  if(all.some(n=>n.status==='pending'&&n.kind===o.kind&&n.recId===o.id)){toast('A delete request for this record is already waiting for the Admin.','#d97706');return false}
  all.unshift({id:uid(),type:'delete',kind:o.kind,recId:o.id,label:o.label||'',detail:o.detail||'',by:me.username,byName:me.name,role:me.role,at:new Date().toISOString(),status:'pending'});
- wr(NK,all.slice(0,400));badge();
+ wr(NK,trim(all));badge();
  toast('🔔 Delete request sent to the Admin. The record stays until it is confirmed.','#0e7fc0');return true}
 
 /* Information notices (nothing to approve). "to" = who gets it. The person who did the action never gets their own notice.
@@ -75,13 +82,12 @@ const INFO={
 };
 const isRead=n=>(n.readBy||[]).includes(me.username);      /* clicked (opened) by this login */
 const forMe=n=>!!INFO[n.type]&&INFO[n.type].to===role;
-const unread=()=>notifs().filter(n=>forMe(n)&&!(n.seenBy||[]).includes(me.username));
+const unread=()=>notifs().filter(n=>forMe(n)&&!hidden(n)&&!(n.seenBy||[]).includes(me.username));
 function notify(type,o){               /* o: {recId, label, detail} */
  const t=INFO[type];if(!me||!t||t.to===role)return false;
  const all=notifs();
  all.unshift({id:uid(),type,recId:o.recId,label:o.label||'',detail:o.detail||'',by:me.username,byName:me.name,role:me.role,at:new Date().toISOString(),status:'info',seenBy:[]});
- const old=all.filter(n=>n.status!=='pending').slice(0,300);       /* keep every waiting delete request, plus the 300 newest of the rest */
- wr(NK,all.filter(n=>n.status==='pending'||old.includes(n)));badge();return true}
+ wr(NK,trim(all));badge();return true}
 
 function execDelete(n){
  const k=KINDS[n.kind];if(!k)return;
@@ -119,22 +125,23 @@ function card(n,admin,isNew){
 
 /* Click a notice -> close the bell and open that subscriber / complaint (these pages are in app.js and complaints.js) */
 function markRead(nid){const a=notifs(),n=a.find(x=>x.id===nid);if(n&&!isRead(n)){(n.readBy=n.readBy||[]).push(me.username);wr(NK,a)}}
-/* remove notices (✕ on one, "Clear all" on a list). A waiting delete request can never be removed this way. */
+/* remove notices (✕ on one, "Clear all" on a list). A waiting delete request can never be removed this way.
+   Removing only hides it from YOUR list: other people (another Admin, Maintenance) still see their own copy. */
 function removeNotif(id){
  const a=notifs(),n=a.find(x=>x.id===id);if(!n||n.status==='pending')return;
- if(isAdmin||INFO[n.type])wr(NK,a.filter(x=>x!==n));                   /* Admin removes it for good */
- else{(n.hiddenBy=n.hiddenBy||[]).push(me.username);n.seen=true;wr(NK,a)}   /* Maintenance / Meter Reader: only hidden from their own list; the Admin keeps the record */
+ hide(n);if(n.type==='delete'&&n.by===me.username)n.seen=true;wr(NK,a);
  badge();panel()}
 function clearNotifs(kind){
- if(!confirm(kind==='info'?'Remove all the updates from this list?':isAdmin?'Remove all the finished delete requests from this list?':'Remove all the finished requests from your list? The Admin keeps their own copy.'))return;
+ if(!confirm(kind==='info'?'Remove all the updates from your list?':'Remove all the finished delete requests from your list?'))return;
  const a=notifs();
- if(kind==='info')wr(NK,a.filter(n=>!forMe(n)));
- else if(isAdmin)wr(NK,a.filter(n=>INFO[n.type]||n.status==='pending'));
- else{a.forEach(n=>{if(!INFO[n.type]&&n.by===me.username&&n.status!=='pending'){(n.hiddenBy=n.hiddenBy||[]).push(me.username);n.seen=true}});wr(NK,a)}
- badge();panel()}
+ a.forEach(n=>{if(kind==='info'?forMe(n):(!INFO[n.type]&&n.status!=='pending'&&(isAdmin||n.by===me.username))){hide(n);if(n.type==='delete'&&n.by===me.username)n.seen=true}});
+ wr(NK,a);badge();panel()}
+/* Subscribers and complaints open only on the main page (index.html). From another page, go there and open it. */
+const OPENK='wm_open_rec';
 function openRec(type,id){
  const p=document.getElementById('authPanel');if(p)p.classList.remove('on');
  const comp=type==='resolved'||type==='newcomplaint';
+ if(PAGE!=='index'){try{sessionStorage.setItem(OPENK,JSON.stringify({type,id}))}catch(e){}location.href='index.html';return}
  try{
   if(comp){if(typeof viewComplaint!=='function')return;if(typeof C!=='undefined'&&!C.some(x=>x.id===id))return toast('That complaint is no longer in the list.','#d97706');viewComplaint(id)}
   else{if(typeof view!=='function')return;if(typeof D!=='undefined'&&D&&!D.some(x=>x.id===id))return toast('That subscriber is no longer in the list.','#d97706');view(id)}
@@ -145,7 +152,7 @@ function panel(open){
  if(!p){p=document.createElement('div');p.id='authPanel';p.addEventListener('mousedown',e=>{if(e.target===p)p.classList.remove('on')});
   p.addEventListener('click',e=>{const t=e.target;if(t.id==='apx')p.classList.remove('on');if(t.dataset.del)return removeNotif(t.dataset.del);if(t.dataset.clear)return clearNotifs(t.dataset.clear);const rc=t.closest&&t.closest('.nco');if(rc&&!t.closest('button')){markRead(rc.dataset.nid);openRec(rc.dataset.type,rc.dataset.rec)}if(t.dataset.no)decide(t.dataset.no,true);if(t.dataset.keep)decide(t.dataset.keep,false)});
   document.body.appendChild(p)}
- const all=notifs(),fresh=new Set(unread().map(n=>n.id)),info=all.filter(forMe).slice(0,25),mine=(isAdmin?all:all.filter(n=>n.by===me.username)).filter(n=>!INFO[n.type]&&!(n.hiddenBy||[]).includes(me.username)),wait=mine.filter(n=>n.status==='pending'),done=mine.filter(n=>n.status!=='pending').slice(0,25);
+ const all=notifs(),fresh=new Set(unread().map(n=>n.id)),info=all.filter(n=>forMe(n)&&!hidden(n)).slice(0,25),mine=(isAdmin?all:all.filter(n=>n.by===me.username)).filter(n=>!INFO[n.type]&&!hidden(n)),wait=mine.filter(n=>n.status==='pending'),done=mine.filter(n=>n.status!=='pending').slice(0,25);
  p.innerHTML=`<div class="apbox"><div class="row" style="justify-content:space-between"><h2>🔔 Notifications</h2><button id="apx">✕</button></div>
   <p class="apsub">${isAdmin?'Updates from Maintenance (connected subscribers, resolved complaints) and delete requests. Nothing is deleted until you confirm it.':'Updates from the Admin (new subscribers and complaints) and your delete requests. The Admin must confirm each delete.'}</p>
   <h3 class="ah">Updates (${info.length})${info.length?'<button class="nclr" data-clear="info">Clear all</button>':''}</h3>${info.map(n=>card(n,isAdmin)).join('')||'<div class="apempty">No updates yet.</div>'}
@@ -168,7 +175,8 @@ function buildUI(){
  let seen=pending().length,seenC=unread().length;
  const refresh=()=>{badge();const n=pending().length;if(isAdmin&&n>seen)toast('🔔 New delete request waiting for your decision','#d97706');seen=n;const c=unread();if(c.length>seenC)toast(INFO[c[0].type].toast(c[0].label),'#16a34a');seenC=c.length;const p=document.getElementById('authPanel');if(p&&p.classList.contains('on'))panel()};
  addEventListener('wm-notifs',refresh);addEventListener('storage',e=>{if(e.key===NK)refresh()});
- try{const f=JSON.parse(sessionStorage.getItem('wm_flash'));if(f){sessionStorage.removeItem('wm_flash');toast(f.m,'#16a34a');if(f.reopen)panel()}}catch(e){}}
+ try{const f=JSON.parse(sessionStorage.getItem('wm_flash'));if(f){sessionStorage.removeItem('wm_flash');toast(f.m,'#16a34a');if(f.reopen)panel()}}catch(e){}
+ if(PAGE==='index')try{const o=JSON.parse(sessionStorage.getItem(OPENK));if(o){sessionStorage.removeItem(OPENK);setTimeout(()=>openRec(o.type,o.id),0)}}catch(e){}}   /* a notice clicked on another page */
 
 if(me&&PAGE!=='login'){
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',buildUI);else buildUI()}

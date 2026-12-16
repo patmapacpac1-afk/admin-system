@@ -51,6 +51,12 @@ body.dark .rct td input.ov{color:#7dd3fc}
 .rct td.tt input{font-weight:800}
 .rct td.bl{text-align:right;font-variant-numeric:tabular-nums;padding:3px 10px;white-space:nowrap;font-weight:700}
 .rct td.bl.r{color:#dc2626}
+.rct td.bl.cr{color:#16a34a}
+.rct .bfn.w,.bfbox small.w{color:#b45309;font-weight:700;white-space:normal}
+.rct .bfn.w{max-width:190px;margin-left:auto}
+.rct td input.bad{border-color:#dc2626!important;background:#fee2e2!important;color:#991b1b!important}
+body.dark .rct .bfn.w,body.dark .bfbox small.w{color:#fbbf24}
+body.dark .rct td.bl.cr{color:#4ade80}
 .rct .bfn{display:block;text-align:right;font-weight:400;font-size:10.5px;color:var(--mu);white-space:nowrap}
 .rct .bfn:empty{display:none}
 .bfbox{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:10px 14px;margin:8px 0}

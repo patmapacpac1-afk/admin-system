@@ -9,6 +9,8 @@
      Total amount due  = amount + arrears/penalty
      Balance brought forward (year CARRY_FROM and later): the unpaid balance of the earlier years is added
                             to the January Total Amount Due automatically. It is automatic and cannot be edited.
+                            If January's Total Amount Due is typed by hand, it is NOT added, and a warning shows.
+     Credit            = paid more than due; it is taken off the next January (the Municipal list gets 0, not a minus).
    Everything can still be typed over by hand (including Previous Reading and Total Amount Due);
    typed values are shown in blue, and clearing the box goes back to automatic. */
 (function(){
@@ -22,7 +24,12 @@ const r2=n=>Math.round((+n+1e-9)*100)/100;
 const f2=n=>n==null||n===''?'':(+n).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fin=n=>n==null?'':Number.isInteger(n)?String(n):n.toFixed(2);
 const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(/,/g,''));return isFinite(n)?n:null};
-const paidNum=v=>{if(v==null||v==='')return null;let t=0,any=false;String(v).split('+').forEach(x=>{const n=num(x);if(n!=null){t+=n;any=true}});return any?r2(t):null};   /* 500+300 = two payments */
+/* Amount Paid: 500+300 = two payments. Only numbers and + are allowed: anything else (e.g. 500-100) returns false,
+   so a typing mistake is shown in red instead of being read as a different amount. */
+const PAIDPART=/^(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$|^\.\d+$/;
+const paidNum=v=>{if(v==null||String(v).trim()==='')return null;let t=0,any=false;
+ for(const x of String(v).split('+').map(s=>s.trim())){if(!x)continue;if(!PAIDPART.test(x))return false;t+=num(x);any=true}
+ return any?r2(t):false};
 const nk=s=>String(s||'').toLowerCase().replace(/[^a-z0-9ñ ]+/g,' ').split(/\s+/).filter(w=>w.length>1).sort().join(' ');
 const mdy=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?(+m[2])+'/'+(+m[3])+'/'+m[1].slice(2):''};
 function toast(t,c='#772f37'){const e=$('#toast');if(!e)return;e.textContent=t;e.style.background=c;e.style.display='block';clearTimeout(e.t);e.t=setTimeout(()=>e.style.display='none',3800)}
@@ -53,18 +60,23 @@ function compute(c){
    o.bf=i===0?bf:0;   /* the brought-forward balance is added to January */
    const t=num(r.tot),own=o.amt!=null||o.pen!=null;
    o.tot=t!=null?t:(own||o.bf!==0?r2((o.amt||0)+(o.pen||0)+o.bf):null);
-   const ap=paidNum(r.ap),hasPay=!!(r.orn||r.dp)||ap!=null;   /* O.R./date with no Amount Paid = paid in full */
-   o.paidAmt=hasPay?(ap!=null?ap:(o.tot!=null?o.tot:0)):0;
-   o.rem=o.tot!=null?Math.max(r2(o.tot-o.paidAmt),0):0;   /* what is still unpaid in this month */
+   o.bfIn=t!=null?0:o.bf;   /* brought forward really inside the total (a typed total replaces it) */
+   o.bfLost=t!=null&&o.bf!==0;   /* typed January total: the brought-forward balance is NOT added - warned on screen */
+   const ap=paidNum(r.ap);o.apBad=ap===false;
+   const hasPay=!!(r.orn||r.dp)||typeof ap==='number';   /* O.R./date with no Amount Paid = paid in full */
+   o.paidAmt=o.apBad?0:hasPay?(typeof ap==='number'?ap:(o.tot!=null?Math.max(o.tot,0):0)):0;   /* a mistyped Amount Paid counts as nothing paid until it is fixed */
+   const d=r2((o.tot||0)-o.paidAmt);
+   o.rem=o.tot!=null?Math.max(d,0):0;   /* what is still unpaid in this month */
+   o.extra=Math.max(-d,0);   /* paid more than due (or a credit in January): carried forward as a credit */
    o.pay=hasPay;o.paid=hasPay&&o.rem===0;
    if(pr!=null)last=pr;return o});
-  const un=sum(R,o=>o.rem);
+  const un=r2(sum(R,o=>o.rem)-sum(R,o=>o.extra));   /* below zero = credit */
   acc=cy?un:r2(acc+un);   /* from CARRY_FROM on, January already holds the earlier balance, so it must not be added twice */
   R.bf={v:bf,on:cy};R.after=acc;   /* extra info for the screen: brought forward, balance after this year */
   out[y]=R});
  return out}
 const sum=(R,f)=>r2(R.reduce((a,o)=>a+(f(o)||0),0));
-function totals(R){return{amt:sum(R,o=>o.amt),pen:sum(R,o=>o.pen),tot:sum(R,o=>o.tot),paid:sum(R,o=>o.paidAmt),unpaid:sum(R,o=>o.rem),unp:R.filter(o=>o.rem>0).length}}
+function totals(R){return{amt:sum(R,o=>o.amt),pen:sum(R,o=>o.pen),tot:sum(R,o=>o.tot),paid:sum(R,o=>o.paidAmt),unpaid:sum(R,o=>o.rem),unp:R.filter(o=>o.rem>0).length,credit:sum(R,o=>o.extra)}}
 const hasReadings=c=>Object.values(c.years).some(y=>y.rows.some(r=>r.pr||r.pv||r.amt||r.tot||r.ap||r.orn||r.dp));
 const hasData=c=>hasReadings(c)||c.initial;
 const blankYear=()=>({rows:Array.from({length:12},()=>({}))});
@@ -137,15 +149,17 @@ function refresh(){
   setv(p,r.pen!==''&&r.pen!=null?r.pen:fin(o.pen));p.classList.toggle('ov',r.pen!==''&&r.pen!=null);
   tr.querySelector('.lt').classList.toggle('on',!!r.late);
   const tt=q('tot'),ty=r.tot!==''&&r.tot!=null;setv(tt,ty?r.tot:fin(o.tot));tt.classList.toggle('ov',ty);
-  const bn=tr.querySelector('.bfn');bn.textContent=o.bf!==0&&!ty?'incl. '+peso(o.bf)+' brought forward':'';
+  const bn=tr.querySelector('.bfn');bn.textContent=o.bfLost?'⚠ Typed by hand: the '+peso(o.bf)+(o.bf<0?' credit':' brought forward')+' is NOT included. Clear this box to add it.':o.bfIn!==0?'incl. '+peso(o.bfIn)+(o.bfIn<0?' credit':' brought forward'):'';bn.classList.toggle('w',o.bfLost);
   const ap=q('ap'),ay=r.ap!==''&&r.ap!=null;setv(ap,ay?r.ap:(o.pay?fin(o.paidAmt):''));ap.classList.toggle('ov',ay);
-  const bl=tr.querySelector('.bl');bl.textContent=o.tot!=null?f2(o.rem):'';bl.classList.toggle('r',o.rem>0);
+  ap.classList.toggle('bad',o.apBad);ap.title=o.apBad?'Use only numbers and + (e.g. 500+300). Counted as nothing paid until fixed.':'Amount actually paid. Leave empty if paid in full. Several payments: 500+300';
+  const bl=tr.querySelector('.bl');bl.textContent=o.extra>0?'−'+f2(o.extra):o.tot!=null?f2(o.rem):'';bl.classList.toggle('r',o.rem>0);bl.classList.toggle('cr',o.extra>0);bl.title=o.extra>0?'Paid '+peso(o.extra)+' more than due: a credit, taken off next January':'';
   tr.classList.toggle('unp',o.rem>0);tr.classList.toggle('pd',o.tot!=null&&o.rem===0&&o.pay)});
  const S=totals(K),B=K.bf,bx=rc.querySelector('[data-bf]');
  if(bx){bx.value=f2(B.v);
   const ys=Object.keys(cur.years).sort(),pyr=ys[ys.indexOf(yr)-1];
-  $('#bfNote').textContent=pyr?'Automatic, cannot be edited: the unpaid balance up to '+pyr+'. To change it, fix the unpaid amount in December '+pyr+'.':'Automatic, cannot be edited. Nothing to carry over yet.'}
- $('#rcSum').innerHTML=`<div><small>Total Amount (${yr})</small><b>${peso(S.amt)}</b></div><div><small>Penalties</small><b>${peso(S.pen)}</b></div>${B.on?`<div><small>Brought Forward</small><b>${peso(B.v)}</b></div>`:''}<div><small>Total Billed${B.on?' (incl. brought forward)':''}</small><b>${peso(S.tot)}</b></div><div><small>Paid</small><b style="color:#16a34a">${peso(S.paid)}</b></div><div><small>Unpaid (${S.unp} month${S.unp==1?'':'s'})</small><b style="color:${S.unpaid?'#dc2626':'inherit'}">${peso(S.unpaid)}</b></div>`}
+  $('#bfNote').textContent=(B.v<0?'A credit (paid ahead): it is taken off January. ':'')+(pyr?'Automatic, cannot be edited: the unpaid balance up to '+pyr+'. To change it, fix the unpaid amount in December '+pyr+'.':'Automatic, cannot be edited. Nothing to carry over yet.')+(K[0].bfLost?' ⚠ January Total Amount Due was typed by hand, so this amount is NOT in it.':'');
+  $('#bfNote').classList.toggle('w',!!K[0].bfLost)}
+ $('#rcSum').innerHTML=`<div><small>Total Amount (${yr})</small><b>${peso(S.amt)}</b></div><div><small>Penalties</small><b>${peso(S.pen)}</b></div>${B.on?`<div><small>Brought Forward${K[0].bfLost?' (not in January total)':''}</small><b>${peso(B.v)}</b></div>`:''}<div><small>Total Billed${B.on&&!K[0].bfLost?' (incl. brought forward)':''}</small><b>${peso(S.tot)}</b></div><div><small>Paid</small><b style="color:#16a34a">${peso(S.paid)}</b></div>${S.credit?`<div><small>Extra Paid (credit)</small><b style="color:#16a34a">${peso(S.credit)}</b></div>`:''}<div><small>Unpaid (${S.unp} month${S.unp==1?'':'s'})</small><b style="color:${S.unpaid?'#dc2626':'inherit'}">${peso(S.unpaid)}</b></div>`}
 const peso=n=>'₱ '+f2(n||0);
 
 /* ---------- editing ---------- */
@@ -180,9 +194,9 @@ function sync(){
  ys.forEach(y=>K[y].forEach((o,i)=>{const dp=cur.years[y].rows[i].dp;if(dp&&dp>last)last=dp}));
  /* before CARRY_FROM: every unpaid month of every year; from CARRY_FROM: the latest year, which already holds the earlier balance in January */
  const unp=o=>o.rem>0,carry=+L>=CARRY_FROM,n=carry?K[L].filter(unp).length:ys.reduce((a,y)=>a+K[y].filter(unp).length,0);
- const unpaid=K[L].after;
+ const after=K[L].after,unpaid=Math.max(after,0),credit=after<0?-after:0;   /* the Municipal list shows no credits: a credit is sent as 0 and stays on the card */
  const p={balance:unpaid};if(last){p.year=last.slice(0,4);p.month=MONTHS[+last.slice(5,7)-1]}
- if(!confirm(`Update the Municipal list for ${rec.name}?\n\nRemaining Balance: ${peso(unpaid)} (${n} unpaid month${n==1?'':'s'}${carry?' in '+L:', all years'}${carry&&K[L].bf.v!==0&&K[L][0].rem>0?', includes the balance brought forward':''})`+(last?`\nLast Payment: ${p.month} ${p.year}`:'')+`\n\nThis replaces the balance now shown in the Municipal list.`))return;
+ if(!confirm(`Update the Municipal list for ${rec.name}?\n\nRemaining Balance: ${peso(unpaid)} (${n} unpaid month${n==1?'':'s'}${carry?' in '+L:', all years'}${carry&&K[L][0].bfIn>0&&K[L][0].rem>0?', includes the balance brought forward':''})`+(credit?`\nCredit (paid ahead): ${peso(credit)} - kept on the card, taken off next January`:'')+(carry&&K[L][0].bfLost?`\n\n⚠ January ${L} Total Amount Due was typed by hand: the ${peso(K[L][0].bf)} brought forward is NOT included.`:'')+(last?`\nLast Payment: ${p.month} ${p.year}`:'')+`\n\nThis replaces the balance now shown in the Municipal list.`))return;
  persist();MUNI.update(id,p);toast('✔ Municipal list updated · Remaining balance '+peso(unpaid),'#16a34a')}
 
 /* ---------- print (looks like the paper card) ---------- */
@@ -190,12 +204,12 @@ function printCard(){
  persist();
  const K=compute(cur)[yr],rows=cur.years[yr].rows,S=totals(K);
  const body=rows.map((r,i)=>{const o=K[i],pv=(i===0&&o.prev!=null)||r.pv?fin(o.prev):'';
-  return `<tr><td class="mo">${MONTHS[i]}</td><td class="n">${esc(pv)}</td><td class="n">${esc(r.pr||'')}</td><td class="n">${o.used!=null?o.used:''}</td><td class="n">${f2(o.amt)}</td><td class="n">${f2(o.bf!==0?r2((o.pen||0)+o.bf):o.pen)}</td><td class="n">${f2(o.tot)}</td><td class="orc">${esc(r.orn||'')}${r.dp?'<br><small>'+mdy(r.dp)+'</small>':''}${o.pay&&o.rem>0?'<br><small>Paid '+f2(o.paidAmt)+' · Bal '+f2(o.rem)+'</small>':''}</td><td>${esc(r.rem||'')}</td></tr>`}).join('');
+  return `<tr><td class="mo">${MONTHS[i]}</td><td class="n">${esc(pv)}</td><td class="n">${esc(r.pr||'')}</td><td class="n">${o.used!=null?o.used:''}</td><td class="n">${f2(o.amt)}</td><td class="n">${f2(o.bfIn!==0?r2((o.pen||0)+o.bfIn):o.pen)}</td><td class="n">${f2(o.tot)}</td><td class="orc">${esc(r.orn||'')}${r.dp?'<br><small>'+mdy(r.dp)+'</small>':''}${o.pay&&o.rem>0?'<br><small>Paid '+f2(o.paidAmt)+' · Bal '+f2(o.rem)+'</small>':''}</td><td>${esc(r.rem||'')}</td></tr>`}).join('');
  $('#pa').innerHTML=`<div class="rcp"><h1>REGISTER CARD OF WATER SUBSCRIBER</h1><h2>MOGPOG, MARINDUQUE</h2>
  <div class="rph"><div><div class="ln">${esc(rec.name)}</div><div class="cap">NAME OF SUBSCRIBER</div><div class="ln">${esc(cur.addr)}</div><div class="cap">ADDRESS</div><div class="ln">${esc(cur.kind)}</div><div class="cap">KIND</div></div>
  <div><div class="ln">${esc(cur.meter)}</div><div class="cap">METER NO.</div><div class="ln">${esc(mdy(cur.installed))}</div><div class="cap">DATE INSTALLED</div><div class="ln">${esc(cur.initial)}</div><div class="cap">INITIAL READING</div></div></div>
  <table class="rpt"><thead><tr><th>PERIOD COVERED<br>${yr}</th><th>PREVIOUS<br>READING</th><th>PRESENT<br>READING</th><th>CU. METER<br>USED</th><th>AMOUNT</th><th>ARREARS /<br>PENALTY</th><th>TOTAL<br>AMOUNT DUE</th><th>O.R. NUMBER /<br>DATE PAID</th><th>REMARKS</th></tr></thead><tbody>${body}</tbody>
- <tfoot><tr><td class="mo">TOTAL</td><td></td><td></td><td></td><td class="n">${f2(S.amt)}</td><td class="n">${f2(K.bf.v!==0?r2(S.pen+K.bf.v):S.pen)}</td><td class="n">${f2(S.tot)}</td><td colspan="2" style="font-size:11px">Unpaid: <b>${peso(S.unpaid)}</b></td></tr></tfoot></table>
+ <tfoot><tr><td class="mo">TOTAL</td><td></td><td></td><td></td><td class="n">${f2(S.amt)}</td><td class="n">${f2(K[0].bfIn!==0?r2(S.pen+K[0].bfIn):S.pen)}</td><td class="n">${f2(S.tot)}</td><td colspan="2" style="font-size:11px">Unpaid: <b>${peso(S.unpaid)}</b></td></tr></tfoot></table>
  <div class="rpf">Printed ${new Date().toLocaleDateString('en-PH',{year:'numeric',month:'long',day:'numeric'})} · Office of the Administrator · Waterworks</div></div>`;
  window.print()}
 
