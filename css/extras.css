@@ -51,7 +51,6 @@ body.dark .rct td input.ov{color:#7dd3fc}
 .rct .ph{display:block;font-size:11px;color:#7c3aed;text-align:right;white-space:nowrap;margin-top:2px}
 .rct .ph:empty{display:none}
 .rct .ph .w{color:#d97706;font-weight:700}
-.rct .ph .pha{font-size:11px;padding:1px 6px;min-height:0;margin-left:4px}
 body.dark .rct .ph{color:#c4b5fd}
 @media print{.rct .ph{display:none}}
 .rct th:last-child,.rct td:last-child{min-width:120px}

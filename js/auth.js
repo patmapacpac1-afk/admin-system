@@ -102,6 +102,42 @@ function decide(nid,ok){
  try{sessionStorage.setItem('wm_flash',JSON.stringify({m:ok?'✔ Deleted: '+n.label:'✖ Kept: '+n.label+' (not deleted)',reopen:1}))}catch(e){}
  location.reload()}                  /* reload so the page does not save its old copy of the data back */
 
+/* ---------- delete requests from the phones ----------
+   Supabase table account_requests (mogpog-waterworks/supabase/002_account_requests.sql), not app_data.
+   A meter reader taps Delete in the phone app; the name stays everywhere until an Admin decides here.
+   Only Admins see and decide them (Supabase also refuses anyone else). A decision first "claims" the request
+   (it changes only while still waiting), so two Admins cannot both apply it; then Confirm runs the same
+   execDelete as a website request (list + register card). Before the SQL is run the table is missing: ignored. */
+let PREQ=[],PDONE=[],pLoaded=false;
+const sbr=()=>window.SB_REST&&window.SB_REST.headers()?window.SB_REST:null;
+async function loadPhoneReqs(){
+ const S=sbr();if(!isAdmin||!S)return;
+ try{
+  const h=S.headers(),[a,b]=await Promise.all([
+   fetch(S.url+'account_requests?select=*&status=eq.pending&order=received_at.asc',{headers:h}),
+   fetch(S.url+'account_requests?select=*&status=in.(approved,rejected)&order=decided_at.desc&limit=25',{headers:h})]);
+  if(!a.ok)return;
+  const was=new Set(PREQ.map(q=>q.uuid));PREQ=await a.json();PDONE=b.ok?await b.json():[];
+  if(pLoaded&&PREQ.some(q=>!was.has(q.uuid)))toast('🔔 New delete request from a phone','#d97706');
+  pLoaded=true;badge();
+  const p=document.getElementById('authPanel');if(p&&p.classList.contains('on'))panel();
+ }catch(e){console.warn('[auth] phone delete requests',e)}}
+async function decidePhone(u,ok){
+ const S=sbr(),q=PREQ.find(x=>x.uuid===u);if(!isAdmin||!S||!q)return;
+ let reason=null;
+ if(ok){if(!confirm('Delete '+q.name+' ('+q.brgy+') and their register card?\n\nAsked by '+(q.sent_name||'a meter reader')+' from a phone. This cannot be undone.'))return}
+ else{reason=prompt('Keep '+q.name+'. A reason for the meter reader (optional):','');if(reason===null)return}
+ let r=null;
+ try{r=await fetch(S.url+'account_requests?uuid=eq.'+encodeURIComponent(u)+'&status=eq.pending',{method:'PATCH',
+  headers:{...S.headers(),'Content-Type':'application/json',Prefer:'return=representation'},
+  body:JSON.stringify({status:ok?'approved':'rejected',reason:(reason||'').trim()||null,updated_at:new Date().toISOString()})})}catch(e){}
+ if(!r||!r.ok){toast('Could not save the decision (no connection, or not allowed). Nothing was deleted. Try again.','#dc2626');return}
+ if(!(await r.json()).length){toast('Already decided on another computer.','#d97706');loadPhoneReqs();return}
+ if(ok)try{execDelete({kind:'municipal',recId:q.web_id})}catch(e){
+  toast('Approved, but this browser could not remove '+q.name+' (storage full?). Delete it by hand.','#dc2626');loadPhoneReqs();return}
+ try{sessionStorage.setItem('wm_flash',JSON.stringify({m:ok?'✔ Deleted: '+q.name:'✖ Kept: '+q.name+' (not deleted)',reopen:1}))}catch(e){}
+ location.reload()}                  /* reload so the page does not save its old copy of the data back */
+
 /* ---------- small UI helpers ---------- */
 function toast(t,c){
  let e=document.getElementById('toast');
@@ -113,7 +149,7 @@ const when=iso=>new Date(iso).toLocaleString('en-PH',{month:'short',day:'numeric
 
 function badge(){
  const el=document.getElementById('ubN');if(!el)return;
- const n=isAdmin?pending().length+unread().length:notifs().filter(x=>x.type==='delete'&&x.by===me.username&&x.status!=='pending'&&!x.seen).length+unread().length;
+ const n=isAdmin?pending().length+PREQ.length+unread().length:notifs().filter(x=>x.type==='delete'&&x.by===me.username&&x.status!=='pending'&&!x.seen).length+unread().length;
  el.textContent=n;el.style.display=n?'':'none'}
 
 function card(n,admin,isNew){
@@ -122,6 +158,11 @@ function card(n,admin,isNew){
  const st=n.status==='pending'?'<span class="nbd p">⏳ Waiting</span>':n.status==='approved'?'<span class="nbd a">✔ Deleted</span>':'<span class="nbd r">✖ Kept</span>';
  return `<div class="nc"><div class="nct">${who}<span class="nrt">${st}${n.status!=='pending'?`<button class="nx" data-del="${n.id}" title="Remove this notice">✕</button>`:''}</span></div><div class="ncl">${esc(n.label)}</div>${n.detail?`<small>${esc(n.detail)}</small>`:''}<small>${ago(n.at)}${n.decidedAt?' · decided '+ago(n.decidedAt):''}</small>
  ${admin&&n.status==='pending'?`<div class="row"><button class="d" data-no="${n.id}">Confirm delete</button><button data-keep="${n.id}">Don't delete</button></div>`:''}</div>`}
+
+function pcard(q){
+ const st=q.status==='pending'?'<span class="nbd p">⏳ Waiting</span>':q.status==='approved'?'<span class="nbd a">✔ Deleted</span>':'<span class="nbd r">✖ Kept</span>';
+ return `<div class="nc"><div class="nct"><span><b>${esc(q.sent_name||'Meter reader')}</b> <small>(phone app)</small> wants to delete a Municipal subscriber</span><span class="nrt">${st}</span></div><div class="ncl">${esc(q.name)}</div><small>${esc(q.brgy)}</small><small>${ago(q.received_at)}${q.decided_at?' · decided '+ago(q.decided_at):''}${q.reason?' · '+esc(q.reason):''}</small>
+ ${q.status==='pending'?`<div class="row"><button class="d" data-pa="${esc(q.uuid)}">Confirm delete</button><button data-pk="${esc(q.uuid)}">Don't delete</button></div>`:''}</div>`}
 
 /* Click a notice -> close the bell and open that subscriber / complaint (these pages are in app.js and complaints.js) */
 function markRead(nid){const a=notifs(),n=a.find(x=>x.id===nid);if(n&&!isRead(n)){(n.readBy=n.readBy||[]).push(me.username);wr(NK,a)}}
@@ -150,14 +191,15 @@ function openRec(type,id){
 function panel(open){
  let p=document.getElementById('authPanel');
  if(!p){p=document.createElement('div');p.id='authPanel';p.addEventListener('mousedown',e=>{if(e.target===p)p.classList.remove('on')});
-  p.addEventListener('click',e=>{const t=e.target;if(t.id==='apx')p.classList.remove('on');if(t.dataset.del)return removeNotif(t.dataset.del);if(t.dataset.clear)return clearNotifs(t.dataset.clear);const rc=t.closest&&t.closest('.nco');if(rc&&!t.closest('button')){markRead(rc.dataset.nid);openRec(rc.dataset.type,rc.dataset.rec)}if(t.dataset.no)decide(t.dataset.no,true);if(t.dataset.keep)decide(t.dataset.keep,false)});
+  p.addEventListener('click',e=>{const t=e.target;if(t.id==='apx')p.classList.remove('on');if(t.dataset.del)return removeNotif(t.dataset.del);if(t.dataset.clear)return clearNotifs(t.dataset.clear);const rc=t.closest&&t.closest('.nco');if(rc&&!t.closest('button')){markRead(rc.dataset.nid);openRec(rc.dataset.type,rc.dataset.rec)}if(t.dataset.no)decide(t.dataset.no,true);if(t.dataset.keep)decide(t.dataset.keep,false);if(t.dataset.pa)decidePhone(t.dataset.pa,true);if(t.dataset.pk)decidePhone(t.dataset.pk,false)});
   document.body.appendChild(p)}
- const all=notifs(),fresh=new Set(unread().map(n=>n.id)),info=all.filter(n=>forMe(n)&&!hidden(n)).slice(0,25),mine=(isAdmin?all:all.filter(n=>n.by===me.username)).filter(n=>!INFO[n.type]&&!hidden(n)),wait=mine.filter(n=>n.status==='pending'),done=mine.filter(n=>n.status!=='pending').slice(0,25);
+ const all=notifs(),fresh=new Set(unread().map(n=>n.id)),info=all.filter(n=>forMe(n)&&!hidden(n)).slice(0,25),mine=(isAdmin?all:all.filter(n=>n.by===me.username)).filter(n=>!INFO[n.type]&&!hidden(n)),wait=mine.filter(n=>n.status==='pending'),done=mine.filter(n=>n.status!=='pending').slice(0,25),pw=isAdmin?PREQ:[],pd=isAdmin?PDONE:[];
  p.innerHTML=`<div class="apbox"><div class="row" style="justify-content:space-between"><h2>🔔 Notifications</h2><button id="apx">✕</button></div>
   <p class="apsub">${isAdmin?'Updates from Maintenance (connected subscribers, resolved complaints) and delete requests. Nothing is deleted until you confirm it.':'Updates from the Admin (new subscribers and complaints) and your delete requests. The Admin must confirm each delete.'}</p>
   <h3 class="ah">Updates (${info.length})${info.length?'<button class="nclr" data-clear="info">Clear all</button>':''}</h3>${info.map(n=>card(n,isAdmin)).join('')||'<div class="apempty">No updates yet.</div>'}
-  <h3>${isAdmin?'Waiting for your decision':'Waiting for the Admin'} (${wait.length})</h3>${wait.map(n=>card(n,isAdmin)).join('')||'<div class="apempty">No requests waiting.</div>'}
-  <h3 class="ah">Recent${done.length?'<button class="nclr" data-clear="done">Clear all</button>':''}</h3>${done.map(n=>card(n,isAdmin)).join('')||'<div class="apempty">Nothing yet.</div>'}</div>`;
+  <h3>${isAdmin?'Waiting for your decision':'Waiting for the Admin'} (${wait.length+pw.length})</h3>${wait.map(n=>card(n,isAdmin)).join('')+pw.map(pcard).join('')||'<div class="apempty">No requests waiting.</div>'}
+  <h3 class="ah">Recent${done.length?'<button class="nclr" data-clear="done">Clear all</button>':''}</h3>${done.map(n=>card(n,isAdmin)).join('')||(pd.length?'':'<div class="apempty">Nothing yet.</div>')}
+  ${pd.length?`<h3 class="ah">Recent from phones</h3>${pd.map(pcard).join('')}`:''}</div>`;
  p.classList.add('on');
  {const a=notifs();let ch=0;a.forEach(n=>{if(!isAdmin&&n.type==='delete'&&n.by===me.username&&n.status!=='pending'&&!n.seen){n.seen=true;ch=1}if(fresh.has(n.id)){(n.seenBy=n.seenBy||[]).push(me.username);ch=1}});if(ch){wr(NK,a);badge()}}}
 
@@ -199,7 +241,8 @@ function buildUI(){
  const tq=document.getElementById('tbq');
  if(tq&&q)tq.addEventListener('input',()=>{q.value=tq.value;q.dispatchEvent(new Event('input',{bubbles:true}))}),tq.addEventListener('keydown',e=>{if(e.key==='Enter'){const l=document.getElementById('subs')||q;l.scrollIntoView({behavior:'smooth'})}});
  document.getElementById('tbDk').onclick=()=>{const d=document.getElementById('dk');if(d)d.click()};
- document.getElementById('ubBell').onclick=()=>panel();
+ document.getElementById('ubBell').onclick=()=>{panel();loadPhoneReqs()};
+ if(isAdmin){loadPhoneReqs();setInterval(loadPhoneReqs,60000)}
  document.getElementById('ubOut').onclick=()=>{if(confirm('Log out of the system?'))logout()};
  badge();
  let seen=pending().length,seenC=unread().length;

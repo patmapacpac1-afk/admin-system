@@ -11,9 +11,10 @@
                             to the January Total Amount Due automatically. It is automatic and cannot be edited.
                             If January's Total Amount Due is typed by hand, it is NOT added, and a warning shows.
      Credit            = paid more than due; it is taken off the next January (the Municipal list gets 0, not a minus).
-   Phone readings: readings sent from the meter readers' app (Supabase table "readings", not app_data) show under
-     Present Reading. A month with no present reading gets an Accept button that copies it into the card; a month
-     whose present reading differs shows a warning, and the card keeps its own number (the card always wins).
+   Phone readings: readings sent from the meter readers' app (Supabase table "readings", not app_data) are put on the
+     card AUTOMATICALLY (no Accept button) by an Admin's browser: when the Municipal page opens and every 5 minutes,
+     only while no card is open. A month that already has a different present reading keeps the card's number (the
+     card always wins) and shows "⚠ phone: N". Placed readings show a small 📱 mark until the number is typed over.
    Everything can still be typed over by hand (including Previous Reading and Total Amount Due);
    typed values are shown in blue, and clearing the box goes back to automatic. */
 (function(){
@@ -101,22 +102,47 @@ async function loadPhone(rid){
   if(pys.length&&!pys.includes(yr)){yr=pys[pys.length-1];add=true;toast('📱 Phone reading(s) for '+yr+' - shown in this year','#7c3aed')}
   if(add)draw();else refresh();
  }catch(e){console.warn('[card] phone readings',e)}}
-async function acceptPhone(u){
- const m=Object.keys(PHONE).find(k=>PHONE[k].uuid===u);if(!m)return;
- if(ro)return toast('Press ✎ Edit first, then Accept.','#d97706');
- const p=PHONE[m],y=m.slice(0,4),i=+m.slice(5,7)-1,row=cur.years[y]&&cur.years[y].rows[i];if(!row)return;
- if(row.pr!==''&&row.pr!=null)return toast('This month already has a present reading. The card keeps its own.','#d97706');
- row.pr=fin(+p.present_reading);
- const note=[p.remark&&p.remark!=='No issue'?p.remark:'',p.notes||''].filter(Boolean).join(' - ');
- if(note)row.rem=row.rem?row.rem+' / '+note:note;   /* added to the office's remark, never replacing it */
- delete PHONE[m];
- if(!persist())return;refresh();
- const S=window.SB_REST,h=S&&S.headers();
+/* Put waiting phone readings on the cards (Admin only). Each reading is first "claimed" on the server
+   (accepted_at set only if still empty), so two office computers never place the same one twice.
+   Runs only while no card is open, after re-reading the cards from storage, so it never saves an old copy. */
+const AUTO_EVERY=5*60*1000;let autoBusy=false;
+const cardOpen=()=>{const m=$('#m');return !!(m&&m.classList.contains('on')&&$('#rc'))};
+async function autoPlace(){
+ if(autoBusy||cardOpen()||!(window.AUTH&&AUTH.isAdmin)||!window.MUNI)return;
+ const S=window.SB_REST,h=S&&S.headers();if(!h)return;
+ autoBusy=true;
+ const claim=(u,v)=>fetch(S.url+'readings?uuid=eq.'+encodeURIComponent(u)+(v?'&accepted_at=is.null':''),{method:'PATCH',
+  headers:{...h,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({accepted_at:v})}).then(r=>r.ok?r.json():[]).catch(()=>[]);
  try{
-  const r=h&&await fetch(S.url+'readings?uuid=eq.'+encodeURIComponent(u),{method:'PATCH',headers:{...h,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({accepted_at:new Date().toISOString()})});
-  if(r&&r.ok)toast('✔ Phone reading added to the card','#16a34a');
-  else toast('Added to the card, but could not mark it as accepted on the server. It may show again; the card keeps its number.','#d97706');
- }catch(e){toast('Added to the card (offline: not marked as accepted on the server).','#d97706')}}
+  const r=await fetch(S.url+'readings?select=uuid,web_id,month,present_reading,remark,notes,updated_at&deleted_at=is.null&accepted_at=is.null&present_reading=not.is.null&order=updated_at.desc&limit=1000',{headers:h});
+  if(!r.ok){if(r.status!==404)console.warn('[card] phone readings',r.status);return}
+  const list=await r.json();if(!list.length||cardOpen())return;
+  try{const c=JSON.parse(localStorage.getItem(CK));if(c&&typeof c==='object'&&!Array.isArray(c))CARDS=c}catch(e){}
+  const seen=new Set(),done=[],gone=[];
+  for(const p of list){
+   const k=p.web_id+'|'+p.month;if(seen.has(k))continue;seen.add(k);   /* the newest one per subscriber and month */
+   const sub=MUNI.get(p.web_id);if(!sub){gone.push(p);continue}       /* subscriber no longer on the list: not placed */
+   const y=p.month.slice(0,4),i=+p.month.slice(5,7)-1;if(!(i>=0&&i<12))continue;
+   const c=CARDS[p.web_id]||mkCard(sub),row=c.years[y]&&c.years[y].rows[i],pv=+p.present_reading;
+   const has=row&&row.pr!==''&&row.pr!=null;
+   if(has&&num(row.pr)!==pv)continue;                                  /* card wins: shown as ⚠ on the card */
+   if(!(await claim(p.uuid,new Date().toISOString())).length)continue; /* another computer took it */
+   if(cardOpen()){await claim(p.uuid,null);break}                      /* a card was opened meanwhile: stop, try later */
+   if(has)continue;                                                    /* same number already on the card: just marked */
+   if(!CARDS[p.web_id])CARDS[p.web_id]=c;
+   if(!c.years[y])c.years[y]=blankYear();
+   const w=c.years[y].rows[i];w.pr=fin(pv);w.ph=1;
+   const note=[p.remark&&p.remark!=='No issue'?p.remark:'',p.notes||''].filter(Boolean).join(' - ');
+   if(note)w.rem=w.rem?w.rem+' / '+note:note;                         /* added to the office's remark, never replacing it */
+   done.push(p)}
+  if(!done.length)return;
+  if(!persist()){for(const p of done)await claim(p.uuid,null);return}  /* not saved: give them back, tried again later */
+  toast('📱 '+done.length+' phone reading'+(done.length==1?'':'s')+' added to the register cards','#16a34a');
+  if(gone.length)console.warn('[card] phone readings for subscribers no longer on the list:',gone.map(p=>p.web_id+' '+p.month).join(', '));
+ }catch(e){console.warn('[card] placing phone readings',e)}
+ finally{autoBusy=false}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(autoPlace,1500));else setTimeout(autoPlace,1500);
+setInterval(autoPlace,AUTO_EVERY);
 
 /* ---------- state ---------- */
 let id=null,rec=null,cur=null,yr='',ro=true;
@@ -193,8 +219,9 @@ function refresh(){
   const ph=tr.querySelector('.ph'),pr=PHONE[yr+'-'+pad2(i+1)];let pt='';
   if(pr){const pv=pr.present_reading==null?null:+pr.present_reading,by=esc(pr.recorded_by||'phone'),note=pr.remark&&pr.remark!=='No issue'?' · '+esc(pr.remark):'';
    if(pv==null)pt=`<span title="From ${by}">📱 no reading${note}</span>`;
-   else if(o.pr==null)pt=`<span title="From ${by}${pr.date_recorded?', '+esc(pr.date_recorded):''}">📱 ${fin(pv)}${note}</span> <button class="pha" data-rc="accept" data-u="${esc(pr.uuid)}" title="Copy this phone reading into the card">Accept</button>`;
+   else if(o.pr==null)pt=`<span title="From ${by}${pr.date_recorded?', '+esc(pr.date_recorded):''}. It is added to the card automatically by an Admin's browser (within 5 minutes, while no card is open).">📱 ${fin(pv)}${note} · waiting</span>`;
    else if(o.pr!==pv)pt=`<span class="w" title="The card keeps its own reading. Change it by hand if the phone is right.">⚠ phone: ${fin(pv)}</span>`}
+  else if(r.ph&&o.pr!=null)pt='<span title="Sent from a meter reader\'s phone">📱 from phone</span>';
   ph.innerHTML=pt;
   tr.classList.toggle('unp',o.rem>0);tr.classList.toggle('pd',o.tot!=null&&o.rem===0&&o.pay)});
  const S=totals(K),B=K.bf,bx=rc.querySelector('[data-bf]');
@@ -208,7 +235,7 @@ const peso=n=>'₱ '+f2(n||0);
 /* ---------- editing ---------- */
 document.addEventListener('input',e=>{
  const t=e.target;if(!t.closest||!t.closest('#rc'))return;
- if(t.dataset.f){const i=+t.closest('tr').dataset.i,r=cur.years[yr].rows[i];r[t.dataset.f]=t.value.trim();
+ if(t.dataset.f){const i=+t.closest('tr').dataset.i,r=cur.years[yr].rows[i];r[t.dataset.f]=t.value.trim();if(t.dataset.f==='pr')delete r.ph;   /* typed over: no longer the phone's */
   later();refresh()}
  else if(t.dataset.h){cur[t.dataset.h]=t.value.trim();later();refresh()}
  else if(t.dataset.t){const v=num(t.value);if(v!=null)T[t.dataset.t][t.dataset.tf]=v;later();refresh()}
@@ -221,7 +248,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-rc]');if(!b||!b.closest('#rc'))return;
  const a=b.dataset.rc;
- if(a==='close'){persist();$('#m').classList.remove('on');$('#mb').classList.remove('wide')}
+ if(a==='close'){persist();$('#m').classList.remove('on');$('#mb').classList.remove('wide');setTimeout(autoPlace,500)}
  else if(a==='lock'){ro=!ro;$('#rc').classList.toggle('ro',ro);applyRo();b.className=ro?'o':'g';b.textContent=ro?'✎ Edit':'🔒 Lock (view only)'}
  else if(a==='print'){printCard()}
  else if(a==='tariff'){const x=$('#rcT');x.style.display=x.style.display==='none'?'block':'none'}
@@ -230,8 +257,7 @@ document.addEventListener('click',e=>{
   if(!y)return;if(!/^\d{4}$/.test(y))return toast('Type a 4-digit year, e.g. '+def,'#dc2626');
   if(!cur.years[y])cur.years[y]=blankYear();yr=y;persist();draw()}
  else if(a==='late'){const i=+b.closest('tr').dataset.i,r=cur.years[yr].rows[i];r.late=!r.late;r.pen='';later();refresh()}
- else if(a==='sync'){sync()}
- else if(a==='accept'){acceptPhone(b.dataset.u)}});
+ else if(a==='sync'){sync()}});
 
 function sync(){
  const K=compute(cur),ys=Object.keys(K).sort(),L=ys[ys.length-1];let last='';
