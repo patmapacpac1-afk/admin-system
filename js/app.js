@@ -103,7 +103,10 @@ function view(id){cur=D.find(s=>s.id===id);if(!cur)return;const s=cur,i=ST.index
 function closeM(){$('#m').classList.remove('on');cur=null}
 $('#m').addEventListener('mousedown',e=>{if(e.target.id==='m')closeM()});
 
-function setSt(i){cur.status=ST[i];cur.statusDate=i?new Date().toISOString().slice(0,10):'';save();render();view(cur.id);
+/* bell notices: Maintenance connects a subscriber -> Admin is told; Admin adds a subscriber -> Maintenance is told */
+function notifyConn(s){try{if(window.AUTH)AUTH.notify('connected',{recId:s.id,label:s.name,detail:[s.meter?'Meter No. '+s.meter:'',s.address].filter(Boolean).join(' · ')})}catch(e){}}
+function notifyNewSub(s){try{if(window.AUTH)AUTH.notify('newsub',{recId:s.id,label:s.name,detail:[s.address,s.purpose].filter(Boolean).join(' · ')})}catch(e){}}
+function setSt(i){const was=cur.status;cur.status=ST[i];cur.statusDate=i?new Date().toISOString().slice(0,10):'';save();if(i===1&&was!==ST[1])notifyConn(cur);render();view(cur.id);
  toast(['⏳ Pending Installation','✔ Already Connected','✖ Already Disconnected'][i],['#d97706','#16a34a','#dc2626'][i])}
 
 /* ---------- geotag & photos ---------- */
@@ -146,8 +149,8 @@ function openForm(id){const s=id?D.find(x=>x.id===id):{name:'',address:'',contac
 function saveForm(id){const g=k=>$('#f_'+k).value.trim();if(!g('name'))return toast('Name is required','#dc2626');
  let s=id?D.find(x=>x.id===id):mk(['','','','','','','',0,0]);if(!id)D.unshift(s);
  ['name','address','contact','location','receipt','date','meter','purpose'].forEach(k=>s[k]=g(k));s.amount=+g('amount')||0;
- const sf=$('#f_status');if(sf&&sf.value!==s.status){s.status=sf.value;s.statusDate=s.status===ST[0]?'':new Date().toISOString().slice(0,10)}
- save();render();view(s.id);toast('Saved','#16a34a')}
+ const sf=$('#f_status');if(sf&&sf.value!==s.status){const was=s.status;s.status=sf.value;if(s.status===ST[1]&&was!==ST[1])notifyConn(s);s.statusDate=s.status===ST[0]?'':new Date().toISOString().slice(0,10)}
+ save();if(!id)notifyNewSub(s);render();view(s.id);toast('Saved','#16a34a')}
 function del(id){const s=D.find(x=>x.id===id);if(s&&confirm('Delete '+s.name+'? This cannot be undone.')){D=D.filter(x=>x.id!==id);save();closeM();render();toast('Deleted','#dc2626')}}
 
 /* ---------- print ---------- */

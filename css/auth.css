@@ -21,6 +21,23 @@
 .nc .row{margin-top:10px}
 .nbd{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap}
 .nbd.p{background:#fef3c7;color:#92400e}.nbd.a{background:#dcfce7;color:#166534}.nbd.r{background:#fee2e2;color:#991b1b}
+/* notices that open a record */
+.nco{cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.nco:hover{border-color:#0e7fc0;box-shadow:0 2px 10px rgba(14,127,192,.18)}
+.nc small.ngo{color:#0e7fc0;font-weight:700;margin-top:4px}
+/* unread = highlighted, clicked = faded */
+.nc.new{border-color:#0e7fc0;background:#eef6ff;box-shadow:inset 4px 0 0 #0e7fc0}
+.nc.read{opacity:.62}.nc.read:hover{opacity:1}
+.nbd.g{background:#e5e7eb;color:#4b5563}
+body.dark .nc.new{background:#243a6e;border-color:#4a90d9}body.dark .nbd.g{background:#3d4280;color:#cfd2f0}
+/* remove buttons */
+.nrt{display:flex;align-items:center;gap:6px;flex:none}
+.apbox button.nx{background:transparent!important;color:#8085a5!important;border:0!important;box-shadow:none!important;padding:0 6px!important;font-size:15px;line-height:1;cursor:pointer;border-radius:8px;min-width:0}
+.apbox button.nx:hover{background:#fee2e2!important;color:#b91c1c!important}
+.ah{display:flex;justify-content:space-between;align-items:center}
+.apbox button.nclr{background:transparent!important;color:#8085a5!important;border:0!important;box-shadow:none!important;font-size:12px;font-weight:600;cursor:pointer;padding:2px 6px!important;text-decoration:underline}
+.apbox button.nclr:hover{color:#b91c1c!important}
+body.dark .apbox button.nx,body.dark .apbox button.nclr{color:#b8bce0!important}
 body.dark .apbox{background:#23264a;color:#eef}body.dark .nc{background:#2c3060;border-color:#3d4280}
 
 /* Maintenance cannot touch the Municipal list */

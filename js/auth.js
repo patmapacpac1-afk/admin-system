@@ -65,6 +65,24 @@ function requestDelete(o){           /* o: {kind, id, label, detail} */
  wr(NK,all.slice(0,400));badge();
  toast('🔔 Delete request sent to the Admin. The record stays until it is confirmed.','#0e7fc0');return true}
 
+/* Information notices (nothing to approve). "to" = who gets it. The person who did the action never gets their own notice.
+   connected / resolved: Maintenance -> Admin.   newsub / newcomplaint: Admin -> Maintenance. */
+const INFO={
+ connected:{to:'admin',text:'marked a subscriber as connected',badge:'✔ Connected',cls:'a',toast:l=>'✅ '+l+' was marked as connected'},
+ resolved:{to:'admin',text:'marked a complaint as resolved',badge:'✔ Resolved',cls:'a',toast:l=>'✅ Complaint of '+l+' was marked as resolved'},
+ newsub:{to:'maint',text:'added a new water meter subscriber',badge:'🆕 New',cls:'p',toast:l=>'🆕 New subscriber: '+l},
+ newcomplaint:{to:'maint',text:'added a new complaint',badge:'🆕 New',cls:'p',toast:l=>'🆕 New complaint from '+l}
+};
+const isRead=n=>(n.readBy||[]).includes(me.username);      /* clicked (opened) by this login */
+const forMe=n=>!!INFO[n.type]&&INFO[n.type].to===role;
+const unread=()=>notifs().filter(n=>forMe(n)&&!(n.seenBy||[]).includes(me.username));
+function notify(type,o){               /* o: {recId, label, detail} */
+ const t=INFO[type];if(!me||!t||t.to===role)return false;
+ const all=notifs();
+ all.unshift({id:uid(),type,recId:o.recId,label:o.label||'',detail:o.detail||'',by:me.username,byName:me.name,role:me.role,at:new Date().toISOString(),status:'info',seenBy:[]});
+ const old=all.filter(n=>n.status!=='pending').slice(0,300);       /* keep every waiting delete request, plus the 300 newest of the rest */
+ wr(NK,all.filter(n=>n.status==='pending'||old.includes(n)));badge();return true}
+
 function execDelete(n){
  const k=KINDS[n.kind];if(!k)return;
  wr(k[0],arr(k[0]).filter(x=>x.id!==n.recId));
@@ -85,29 +103,56 @@ function toast(t,c){
  e.textContent=t;e.style.background=c||'#0e7fc0';e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',4200)}
 const ago=iso=>{const s=(Date.now()-new Date(iso))/1000;return s<60?'just now':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+' hr ago':new Date(iso).toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'})};
 
+const when=iso=>new Date(iso).toLocaleString('en-PH',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+
 function badge(){
  const el=document.getElementById('ubN');if(!el)return;
- const n=isAdmin?pending().length:notifs().filter(x=>x.by===me.username&&x.status!=='pending'&&!x.seen).length;
+ const n=isAdmin?pending().length+unread().length:notifs().filter(x=>x.type==='delete'&&x.by===me.username&&x.status!=='pending'&&!x.seen).length+unread().length;
  el.textContent=n;el.style.display=n?'':'none'}
 
-function card(n,admin){
+function card(n,admin,isNew){
+ if(INFO[n.type]){const t=INFO[n.type],rd=isRead(n),pill=rd&&t.cls==='p'?'<span class="nbd g">✓ Read</span>':`<span class="nbd ${t.cls}">${t.badge}</span>`;return `<div class="nc nco ${rd?'read':'new'}" data-rec="${esc(n.recId)}" data-type="${n.type}" data-nid="${n.id}" title="Click to open"><div class="nct"><span><b>${esc(n.byName||n.by)}</b> <small>(${esc((ROLES[n.role]||{}).label||n.role)})</small> ${t.text}</span><span class="nrt">${pill}<button class="nx" data-del="${n.id}" title="Remove this notice">✕</button></span></div><div class="ncl">${esc(n.label)}</div>${n.detail?`<small>${esc(n.detail)}</small>`:''}<small>${rd?'':'<b style="color:#0e7fc0">NEW</b> · '}${esc(when(n.at))} (${ago(n.at)})</small><small class="ngo">Click to open ›</small></div>`}
  const who=admin?`<b>${esc(n.byName||n.by)}</b> <small>(${esc((ROLES[n.role]||{}).label||n.role)})</small> wants to delete a ${esc(KINDS[n.kind]?KINDS[n.kind][1]:n.kind)}`:`Delete request: ${esc(KINDS[n.kind]?KINDS[n.kind][1]:n.kind)}`;
  const st=n.status==='pending'?'<span class="nbd p">⏳ Waiting</span>':n.status==='approved'?'<span class="nbd a">✔ Deleted</span>':'<span class="nbd r">✖ Kept</span>';
- return `<div class="nc"><div class="nct">${who}${st}</div><div class="ncl">${esc(n.label)}</div>${n.detail?`<small>${esc(n.detail)}</small>`:''}<small>${ago(n.at)}${n.decidedAt?' · decided '+ago(n.decidedAt):''}</small>
+ return `<div class="nc"><div class="nct">${who}<span class="nrt">${st}${n.status!=='pending'?`<button class="nx" data-del="${n.id}" title="Remove this notice">✕</button>`:''}</span></div><div class="ncl">${esc(n.label)}</div>${n.detail?`<small>${esc(n.detail)}</small>`:''}<small>${ago(n.at)}${n.decidedAt?' · decided '+ago(n.decidedAt):''}</small>
  ${admin&&n.status==='pending'?`<div class="row"><button class="d" data-no="${n.id}">Confirm delete</button><button data-keep="${n.id}">Don't delete</button></div>`:''}</div>`}
+
+/* Click a notice -> close the bell and open that subscriber / complaint (these pages are in app.js and complaints.js) */
+function markRead(nid){const a=notifs(),n=a.find(x=>x.id===nid);if(n&&!isRead(n)){(n.readBy=n.readBy||[]).push(me.username);wr(NK,a)}}
+/* remove notices (✕ on one, "Clear all" on a list). A waiting delete request can never be removed this way. */
+function removeNotif(id){
+ const a=notifs(),n=a.find(x=>x.id===id);if(!n||n.status==='pending')return;
+ if(isAdmin||INFO[n.type])wr(NK,a.filter(x=>x!==n));                   /* Admin removes it for good */
+ else{(n.hiddenBy=n.hiddenBy||[]).push(me.username);n.seen=true;wr(NK,a)}   /* Maintenance / Meter Reader: only hidden from their own list; the Admin keeps the record */
+ badge();panel()}
+function clearNotifs(kind){
+ if(!confirm(kind==='info'?'Remove all the updates from this list?':isAdmin?'Remove all the finished delete requests from this list?':'Remove all the finished requests from your list? The Admin keeps their own copy.'))return;
+ const a=notifs();
+ if(kind==='info')wr(NK,a.filter(n=>!forMe(n)));
+ else if(isAdmin)wr(NK,a.filter(n=>INFO[n.type]||n.status==='pending'));
+ else{a.forEach(n=>{if(!INFO[n.type]&&n.by===me.username&&n.status!=='pending'){(n.hiddenBy=n.hiddenBy||[]).push(me.username);n.seen=true}});wr(NK,a)}
+ badge();panel()}
+function openRec(type,id){
+ const p=document.getElementById('authPanel');if(p)p.classList.remove('on');
+ const comp=type==='resolved'||type==='newcomplaint';
+ try{
+  if(comp){if(typeof viewComplaint!=='function')return;if(typeof C!=='undefined'&&!C.some(x=>x.id===id))return toast('That complaint is no longer in the list.','#d97706');viewComplaint(id)}
+  else{if(typeof view!=='function')return;if(typeof D!=='undefined'&&D&&!D.some(x=>x.id===id))return toast('That subscriber is no longer in the list.','#d97706');view(id)}
+ }catch(e){console.warn('[auth] could not open record',e)}}
 
 function panel(open){
  let p=document.getElementById('authPanel');
  if(!p){p=document.createElement('div');p.id='authPanel';p.addEventListener('mousedown',e=>{if(e.target===p)p.classList.remove('on')});
-  p.addEventListener('click',e=>{const t=e.target;if(t.id==='apx')p.classList.remove('on');if(t.dataset.no)decide(t.dataset.no,true);if(t.dataset.keep)decide(t.dataset.keep,false)});
+  p.addEventListener('click',e=>{const t=e.target;if(t.id==='apx')p.classList.remove('on');if(t.dataset.del)return removeNotif(t.dataset.del);if(t.dataset.clear)return clearNotifs(t.dataset.clear);const rc=t.closest&&t.closest('.nco');if(rc&&!t.closest('button')){markRead(rc.dataset.nid);openRec(rc.dataset.type,rc.dataset.rec)}if(t.dataset.no)decide(t.dataset.no,true);if(t.dataset.keep)decide(t.dataset.keep,false)});
   document.body.appendChild(p)}
- const all=notifs(),mine=isAdmin?all:all.filter(n=>n.by===me.username),wait=mine.filter(n=>n.status==='pending'),done=mine.filter(n=>n.status!=='pending').slice(0,25);
+ const all=notifs(),fresh=new Set(unread().map(n=>n.id)),info=all.filter(forMe).slice(0,25),mine=(isAdmin?all:all.filter(n=>n.by===me.username)).filter(n=>!INFO[n.type]&&!(n.hiddenBy||[]).includes(me.username)),wait=mine.filter(n=>n.status==='pending'),done=mine.filter(n=>n.status!=='pending').slice(0,25);
  p.innerHTML=`<div class="apbox"><div class="row" style="justify-content:space-between"><h2>🔔 Notifications</h2><button id="apx">✕</button></div>
-  <p class="apsub">${isAdmin?'Delete requests from the Meter Readers and Maintenance. Nothing is deleted until you confirm it.':'Your delete requests. The Admin must confirm each one.'}</p>
+  <p class="apsub">${isAdmin?'Updates from Maintenance (connected subscribers, resolved complaints) and delete requests. Nothing is deleted until you confirm it.':'Updates from the Admin (new subscribers and complaints) and your delete requests. The Admin must confirm each delete.'}</p>
+  <h3 class="ah">Updates (${info.length})${info.length?'<button class="nclr" data-clear="info">Clear all</button>':''}</h3>${info.map(n=>card(n,isAdmin)).join('')||'<div class="apempty">No updates yet.</div>'}
   <h3>${isAdmin?'Waiting for your decision':'Waiting for the Admin'} (${wait.length})</h3>${wait.map(n=>card(n,isAdmin)).join('')||'<div class="apempty">No requests waiting.</div>'}
-  <h3>Recent</h3>${done.map(n=>card(n,isAdmin)).join('')||'<div class="apempty">Nothing yet.</div>'}</div>`;
+  <h3 class="ah">Recent${done.length?'<button class="nclr" data-clear="done">Clear all</button>':''}</h3>${done.map(n=>card(n,isAdmin)).join('')||'<div class="apempty">Nothing yet.</div>'}</div>`;
  p.classList.add('on');
- if(!isAdmin){const a=notifs();let ch=0;a.forEach(n=>{if(n.by===me.username&&n.status!=='pending'&&!n.seen){n.seen=true;ch=1}});if(ch){wr(NK,a);badge()}}}
+ {const a=notifs();let ch=0;a.forEach(n=>{if(!isAdmin&&n.type==='delete'&&n.by===me.username&&n.status!=='pending'&&!n.seen){n.seen=true;ch=1}if(fresh.has(n.id)){(n.seenBy=n.seenBy||[]).push(me.username);ch=1}});if(ch){wr(NK,a);badge()}}}
 
 function buildUI(){
  document.body.classList.add('role-'+role);
@@ -120,8 +165,8 @@ function buildUI(){
   document.getElementById('ubBell').onclick=()=>panel();
   document.getElementById('ubOut').onclick=()=>{if(confirm('Log out of the system?'))logout()}}
  badge();
- let seen=pending().length;
- const refresh=()=>{badge();const n=pending().length;if(isAdmin&&n>seen)toast('🔔 New delete request waiting for your decision','#d97706');seen=n;const p=document.getElementById('authPanel');if(p&&p.classList.contains('on'))panel()};
+ let seen=pending().length,seenC=unread().length;
+ const refresh=()=>{badge();const n=pending().length;if(isAdmin&&n>seen)toast('🔔 New delete request waiting for your decision','#d97706');seen=n;const c=unread();if(c.length>seenC)toast(INFO[c[0].type].toast(c[0].label),'#16a34a');seenC=c.length;const p=document.getElementById('authPanel');if(p&&p.classList.contains('on'))panel()};
  addEventListener('wm-notifs',refresh);addEventListener('storage',e=>{if(e.key===NK)refresh()});
  try{const f=JSON.parse(sessionStorage.getItem('wm_flash'));if(f){sessionStorage.removeItem('wm_flash');toast(f.m,'#16a34a');if(f.reopen)panel()}}catch(e){}}
 
@@ -134,7 +179,7 @@ window.AUTH={
  can:a=>isAdmin||!['import','backup','deleteAll'].includes(a),
  brgyOK:inScope,
  scope:list=>(R&&R.scoped)?list.filter(r=>inScope(r.brgy)):list,
- normBrgy:nkB,requestDelete,logout,toast,esc,uid,
+ normBrgy:nkB,requestDelete,notify,logout,toast,esc,uid,
  /* used by login.html */
  ready:!!sb,
  signIn:(email,password)=>sb.auth.signInWithPassword({email,password}),

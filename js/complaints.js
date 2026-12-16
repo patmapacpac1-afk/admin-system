@@ -31,12 +31,14 @@ function openComplaintForm(id){
  <div class="foot"><button onclick="${id?`viewComplaint('${id}')`:'openComplaints()'}">Cancel</button><button class="p" onclick="saveComplaint('${id||''}')">Save</button></div>`;
  $('#m').classList.add('on');$('#c_name').focus()}
 
+/* bell notices: Maintenance resolves a complaint -> Admin is told; Admin adds a complaint -> Maintenance is told */
+function notifyComp(type,c){try{if(window.AUTH)AUTH.notify(type,{recId:c.id,label:c.name,detail:[c.no?'No. '+c.no:'',c.type,String(c.details||'').slice(0,80)].filter(Boolean).join(' · ')})}catch(e){}}
 function saveComplaint(id){const g=k=>{const e=$('#c_'+k);return e?e.value.trim():''};
  if(!g('name'))return toast('Name is required','#dc2626');if(!g('details'))return toast('Please write the issue / complaint','#dc2626');
  let c=id?C.find(x=>x.id===id):{id:uid(),created:Date.now(),status:'Pending',action:''};
  ['name','address','contact','date','type','details'].forEach(k=>c[k]=g(k));
- if(id){c.status=g('status')||c.status;c.action=g('action')}else{c.no=nextNo(c.date);C.push(c)}
- saveC();viewComplaint(c.id);toast('Complaint saved','#16a34a')}
+ const was=c.status;if(id){c.status=g('status')||c.status;c.action=g('action')}else{c.no=nextNo(c.date);C.push(c)}
+ saveC();if(!id)notifyComp('newcomplaint',c);else if(c.status==='Resolved'&&was!=='Resolved')notifyComp('resolved',c);viewComplaint(c.id);toast('Complaint saved','#16a34a')}
 
 function viewComplaint(id){const c=C.find(x=>x.id===id);if(!c)return openComplaints();const done=c.status==='Resolved';
  $('#mb').innerHTML=`<div class="row" style="justify-content:space-between"><div><h2>${esc(c.name)}</h2><span style="color:var(--mu)">Complaint No. ${esc(c.no)} · ${esc(c.type)}</span></div><button class="np" onclick="closeM()">✕</button></div>
@@ -47,7 +49,7 @@ function viewComplaint(id){const c=C.find(x=>x.id===id);if(!c)return openComplai
  <div class="foot np"><button onclick="openComplaints()">◀ Back to list</button><button class="${done?'o':'g'}" onclick="toggleComplaint('${c.id}')">${done?'↺ Back to Pending':'✔ Mark Resolved'}</button><button onclick="printComplaint('${c.id}')" title="One slip, 10.5 cm x 14.85 cm">Print 10.5×14.85 cm</button><button onclick="printComplaint('${c.id}',1)" title="4 slips on one A4 sheet">🖨 4 per A4</button><button class="p" onclick="openComplaintForm('${c.id}')">Edit</button><button class="d" onclick="delComplaint('${c.id}',1)">Delete</button></div>`;
  $('#m').classList.add('on')}
 
-function toggleComplaint(id){const c=C.find(x=>x.id===id);if(!c)return;c.status=c.status==='Resolved'?'Pending':'Resolved';saveC();viewComplaint(id)}
+function toggleComplaint(id){const c=C.find(x=>x.id===id);if(!c)return;c.status=c.status==='Resolved'?'Pending':'Resolved';saveC();if(c.status==='Resolved')notifyComp('resolved',c);viewComplaint(id)}
 function delComplaint(id){const c=C.find(x=>x.id===id);if(c&&confirm('Delete complaint of '+c.name+'? This cannot be undone.')){C=C.filter(x=>x.id!==id);saveC();openComplaints();toast('Deleted','#dc2626')}}
 
 function printComplaint(id,four){const c=C.find(x=>x.id===id);if(!c)return;
