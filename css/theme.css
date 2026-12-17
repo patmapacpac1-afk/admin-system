@@ -201,3 +201,18 @@ header #today{display:none}
 .tabs button.p{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
 .lt td.t span[title]{color:var(--warn);cursor:help}
 }
+
+/* loading placeholders (js/skeleton.js): soft grey shapes with a slow shine; still when the computer asks for less motion */
+@media screen{
+@keyframes sk-shine{from{background-position:120% 0}to{background-position:-20% 0}}
+.sk{display:block;border-radius:8px;background:linear-gradient(90deg,var(--soft) 0%,var(--line) 40%,var(--soft) 80%);background-size:250% 100%;animation:sk-shine 1.4s ease-in-out infinite}
+html body main .stats .sk-stat{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:16px 18px;min-height:92px;animation:none;display:flex;flex-direction:column;gap:10px}
+.sk-stat .sk-l{height:12px;width:55%}.sk-stat .sk-n{height:26px;width:40%}
+.sk-p{display:flex;flex-direction:column;gap:12px}
+.sk-p .sk-h{height:16px;width:35%}.sk-p .sk-l{height:12px;width:55%}.sk-p .sk-box{height:180px;border-radius:12px}
+.offs .sk-p .sk-box{height:64px}
+tr.sk-row td{padding:12px 14px;border-bottom:1px solid var(--line)}
+tr.sk-row .sk-line{height:14px}
+.sk-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+}
