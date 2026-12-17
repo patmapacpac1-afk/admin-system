@@ -286,5 +286,11 @@ function printCard(){
 /* ---------- API for municipal.js ---------- */
 window.RC={open,all:()=>CARDS,has:i=>!!CARDS[i]&&hasData(CARDS[i]),
  drop:i=>{if(CARDS[i]){delete CARDS[i];persist()}},
- merge:o=>{if(o&&typeof o==='object'){Object.keys(o).forEach(k=>CARDS[k]=o[k]);persist()}}};
+ merge:o=>{if(o&&typeof o==='object'){Object.keys(o).forEach(k=>CARDS[k]=o[k]);persist()}},
+/* a phone edit of the opening reading (js/phone-edits.js): re-read the cards first so an old copy is never saved;
+   never while a card is open. Returns true when saved. */
+ setInitial:(i,v)=>{if(cardOpen())return false;const r=MUNI.get(i);if(!r)return false;
+  try{const c=JSON.parse(localStorage.getItem(CK));if(c&&typeof c==='object'&&!Array.isArray(c))CARDS=c}catch(e){}
+  const c=CARDS[i]||(CARDS[i]=mkCard(r));c.initial=v==null?'':String(v);return persist()},
+ initial:i=>CARDS[i]?CARDS[i].initial:''};
 })();

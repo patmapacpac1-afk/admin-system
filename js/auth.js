@@ -9,7 +9,7 @@ const SB_URL='https://lnokpwsvctavfrtwexec.supabase.co', SB_KEY='sb_publishable_
 const SBK='sb-'+SB_URL.replace(/^https?:\/\//,'').split('.')[0]+'-auth-token';   /* where supabase-js keeps the session */
 const NK='wm_notifs_v1';
 const ROLES={
- admin:{label:'Admin',pages:['index','municipal','inventory'],home:'index.html'},
+ admin:{label:'Admin',pages:['index','municipal','inventory','activity'],home:'index.html'},
  reader:{label:'Meter Reader',pages:['municipal'],home:'municipal.html',scoped:true,approval:true},
  maint:{label:'Maintenance',pages:['index'],home:'index.html',approval:true}
 };
@@ -160,7 +160,7 @@ const when=iso=>new Date(iso).toLocaleString('en-PH',{month:'short',day:'numeric
 
 function badge(){
  const el=document.getElementById('ubN');if(!el)return;
- const n=isAdmin?pending().length+PREQ.length+unread().length:notifs().filter(x=>x.type==='delete'&&x.by===me.username&&x.status!=='pending'&&!x.seen).length+unread().length;
+ const n=isAdmin?pending().length+PREQ.length+unread().length+(window.PE?PE.unseen():0):notifs().filter(x=>x.type==='delete'&&x.by===me.username&&x.status!=='pending'&&!x.seen).length+unread().length;
  el.textContent=n;el.style.display=n?'':'none'}
 
 function card(n,admin,isNew){
@@ -202,16 +202,18 @@ function openRec(type,id){
 function panel(open){
  let p=document.getElementById('authPanel');
  if(!p){p=document.createElement('div');p.id='authPanel';p.addEventListener('mousedown',e=>{if(e.target===p)p.classList.remove('on')});
-  p.addEventListener('click',e=>{const t=e.target;if(t.id==='apx')p.classList.remove('on');if(t.dataset.del)return removeNotif(t.dataset.del);if(t.dataset.clear)return clearNotifs(t.dataset.clear);const rc=t.closest&&t.closest('.nco');if(rc&&!t.closest('button')){markRead(rc.dataset.nid);openRec(rc.dataset.type,rc.dataset.rec)}if(t.dataset.no)decide(t.dataset.no,true);if(t.dataset.keep)decide(t.dataset.keep,false);if(t.dataset.pa)decidePhone(t.dataset.pa,true);if(t.dataset.pk)decidePhone(t.dataset.pk,false)});
+  p.addEventListener('click',e=>{const t=e.target;if(t.id==='apx')p.classList.remove('on');if(t.dataset.del)return removeNotif(t.dataset.del);if(t.dataset.clear)return clearNotifs(t.dataset.clear);const rc=t.closest&&t.closest('.nco');if(rc&&!t.closest('button')){markRead(rc.dataset.nid);openRec(rc.dataset.type,rc.dataset.rec)}if(t.dataset.no)decide(t.dataset.no,true);if(t.dataset.keep)decide(t.dataset.keep,false);if(t.dataset.pa)decidePhone(t.dataset.pa,true);if(t.dataset.pk)decidePhone(t.dataset.pk,false);if(window.PE)PE.click(t)});
   document.body.appendChild(p)}
  const all=notifs(),fresh=new Set(unread().map(n=>n.id)),info=all.filter(n=>forMe(n)&&!hidden(n)).slice(0,25),mine=(isAdmin?all:all.filter(n=>n.by===me.username)).filter(n=>!INFO[n.type]&&!hidden(n)),wait=mine.filter(n=>n.status==='pending'),done=mine.filter(n=>n.status!=='pending').slice(0,25),pw=isAdmin?PREQ:[],pd=isAdmin?PDONE:[];
  p.innerHTML=`<div class="apbox"><div class="row" style="justify-content:space-between"><h2>🔔 Notifications</h2><button id="apx">✕</button></div>
   <p class="apsub">${isAdmin?'Updates from Maintenance (connected subscribers, resolved complaints) and delete requests. Nothing is deleted until you confirm it.':'Updates from the Admin (new subscribers and complaints) and your delete requests. The Admin must confirm each delete.'}</p>
   <h3 class="ah">Updates (${info.length})${info.length?'<button class="nclr" data-clear="info">Clear all</button>':''}</h3>${info.map(n=>card(n,isAdmin)).join('')||'<div class="apempty">No updates yet.</div>'}
+  ${isAdmin&&window.PE?PE.html():''}
   <h3>${isAdmin?'Waiting for your decision':'Waiting for the Admin'} (${wait.length+pw.length})</h3>${wait.map(n=>card(n,isAdmin)).join('')+pw.map(pcard).join('')||'<div class="apempty">No requests waiting.</div>'}
   <h3 class="ah">Recent${done.length?'<button class="nclr" data-clear="done">Clear all</button>':''}</h3>${done.map(n=>card(n,isAdmin)).join('')||(pd.length?'':'<div class="apempty">Nothing yet.</div>')}
   ${pd.length?`<h3 class="ah">Recent from phones</h3>${pd.map(pcard).join('')}`:''}</div>`;
  p.classList.add('on');
+ if(isAdmin&&window.PE)PE.seenAll();
  {const a=notifs();let ch=0;a.forEach(n=>{if(!isAdmin&&n.type==='delete'&&n.by===me.username&&n.status!=='pending'&&!n.seen){n.seen=true;ch=1}if(fresh.has(n.id)){(n.seenBy=n.seenBy||[]).push(me.username);ch=1}});if(ch){wr(NK,a);badge()}}}
 
 /* small line icons (no emoji), drawn in the text colour */
@@ -222,10 +224,10 @@ const ICO={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-
  moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.7 3 2.5 3.5 5.2"/>',
  list:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
  search:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/>',bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
- out:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/>',dot:'<circle cx="12" cy="12" r="3"/>'};
+ out:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/>',clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',phone:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',undo:'<path d="M9 7 4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12h-2" transform="translate(0 -6)"/>',dot:'<circle cx="12" cy="12" r="3"/>'};
 const ico=(k,c)=>`<svg class="${c||'ic'}" viewBox="0 0 24 24" aria-hidden="true">${ICO[k]||ICO.dot}</svg>`;
 /* sidebar words -> icon; the first match wins, so the longer phrases come first */
-const NVI={'dashboard':'home','not in municipal':'link','subscriber list':'list','item list':'list','water meter subscribers':'drop','municipal':'bld','subscribers':'drop','inventory':'box','accounts':'users',
+const NVI={'activity log':'clock','dashboard':'home','not in municipal':'link','subscriber list':'list','item list':'list','water meter subscribers':'drop','municipal':'bld','subscribers':'drop','inventory':'box','accounts':'users',
  'add':'plus','complaint':'warn','print':'print','restore':'up','import':'up','template':'down','backup':'down','excel':'sheet','export':'sheet','dark':'moon','light mode':'moon','delete':'trash'};
 
 function buildUI(){
@@ -272,6 +274,7 @@ window.AUTH={
  brgyOK:inScope,
  scope:list=>(R&&R.scoped)?list.filter(r=>inScope(r.brgy)):list,
  normBrgy:nkB,requestDelete,notify,logout,toast,esc,uid,
+ badge,refreshPanel:()=>{const p=document.getElementById('authPanel');if(p&&p.classList.contains('on'))panel()},when,ago,ico,sb:()=>sb,
  /* used by login.html */
  ready:!!sb,
  signIn:(email,password)=>sb.auth.signInWithPassword({email,password}),

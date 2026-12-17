@@ -187,3 +187,17 @@ header #today{display:none}
 /* overview chart: normal-size text at any width */
 .chart svg{height:auto;max-height:none}
 }
+
+/* changes from phones in the bell (js/phone-edits.js); name and opening reading in red */
+@media screen{
+.nc.pe .pech{margin:8px 0 2px;padding-left:18px;font-size:13px;color:var(--tx)}
+.nc.pe .pech li{margin:2px 0}
+.nc.pe .pech li.pe-red{color:var(--bad);font-weight:600}
+.nc.pe.pe-redc{box-shadow:inset 4px 0 0 var(--bad)}
+.nc.pe small.pe-note{color:var(--warn);font-weight:600;margin-top:4px}
+.apbox .ah a.nclr{font-size:12px;font-weight:600;color:var(--acc-tx);text-decoration:none;padding:2px 6px}
+.apbox .ah a.nclr:hover{text-decoration:underline}
+/* Activity Log page (activity.html) */
+.tabs button.p{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+.lt td.t span[title]{color:var(--warn);cursor:help}
+}

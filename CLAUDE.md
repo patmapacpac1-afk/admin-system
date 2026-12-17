@@ -20,8 +20,9 @@ A static website: plain HTML, CSS and JavaScript, with Supabase for login. No bu
 | `municipal.html` | Municipal Subscribers and Register Cards |
 | `inventory.html` | Inventory (Admin, Waterworks, Slaughterhouse, Cemetery) |
 | `accounts.html` | User accounts |
+| `activity.html` | Activity Log (Admin): what the meter readers did in the phone app, and account changes from phones with Undo |
 
-JavaScript is in `js/`. Who can see what is set by `ROLES` at the top of `js/auth.js` (roles: admin, reader, maint). Record data is synced to Supabase by `js/supabase-sync.js`: each list is one row in the `app_data` table (`key` = list name, `value` = whole list), with a copy kept in each browser. See `README.md` ("Where the data is kept"). `app_data` is not yet protected by login: the sync uses only the public key. Read the README before changing the sync or the Supabase rules.
+JavaScript is in `js/`. Account changes from the phone app (Supabase table `subscriber_edits`) are applied to the Municipal list and shown in the bell by `js/phone-edits.js`, loaded on every Admin page. Who can see what is set by `ROLES` at the top of `js/auth.js` (roles: admin, reader, maint). Record data is synced to Supabase by `js/supabase-sync.js`: each list is one row in the `app_data` table (`key` = list name, `value` = whole list), with a copy kept in each browser. See `README.md` ("Where the data is kept"). `app_data` is not yet protected by login: the sync uses only the public key. Read the README before changing the sync or the Supabase rules.
 
 ## Design: `css/theme.css`
 
